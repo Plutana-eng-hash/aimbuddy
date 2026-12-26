@@ -28,6 +28,20 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Download and verify the pinned Qualcomm YOLOv8 TFLite model
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL_DIR="app/src/main/assets/models"
+          MODEL="$MODEL_DIR/qualcomm-yolov8-fortnite.tflite"
+          mkdir -p "$MODEL_DIR"
+          curl --fail --location --retry 5 --retry-all-errors --connect-timeout 20 \
+            "https://huggingface.co/qualcomm/YOLOv8-Detection/resolve/7069d2a3038a2dfed4f04d0407162e6c8792eb61/Yolo-v8-Detection.tflite" \
+            --output "$MODEL"
+          echo "2a2106a011f194a1cba133cba7dbdba68cd48201c7b9aab6dd289e8034906e7b  $MODEL" | sha256sum --check
+          test "$(stat -c%s "$MODEL")" -eq 13384304
+          echo "Pinned Qualcomm YOLOv8 TFLite model verified ($(du -h "$MODEL" | cut -f1))."
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
