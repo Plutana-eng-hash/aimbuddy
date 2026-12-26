@@ -2,6 +2,10 @@ name: Build Signed Release APK
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Train Fortnite LiteRT model"]
+    types: [completed]
+    branches: [master]
   push:
     branches: [master]
     paths:
@@ -14,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: android-release-${{ github.ref }}
@@ -21,6 +26,7 @@ concurrency:
 
 jobs:
   release-apk:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     name: Build and verify release APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -28,28 +34,39 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Download and verify the pinned Qualcomm YOLOv8 TFLite model
+      - name: Download the trained Fortnite model artifact
+        if: ${{ github.event_name == 'workflow_run' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: aimbuddy-fortnite-litert
+          path: ${{ runner.temp }}/fortnite-model
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify and bundle the trained Fortnite model
+        if: ${{ github.event_name == 'workflow_run' }}
         shell: bash
         run: |
           set -euo pipefail
-          MODEL_DIR="app/src/main/assets/models"
-          MODEL="$MODEL_DIR/qualcomm-yolov8-fortnite.tflite"
-          mkdir -p "$MODEL_DIR"
-          curl --fail --location --retry 5 --retry-all-errors --connect-timeout 20 \
-            "https://huggingface.co/qualcomm/YOLOv8-Detection/resolve/7069d2a3038a2dfed4f04d0407162e6c8792eb61/Yolo-v8-Detection.tflite" \
-            --output "$MODEL"
-          echo "2a2106a011f194a1cba133cba7dbdba68cd48201c7b9aab6dd289e8034906e7b  $MODEL" | sha256sum --check
-          test "$(stat -c%s "$MODEL")" -eq 13384304
-          echo "Pinned Qualcomm YOLOv8 TFLite model verified ($(du -h "$MODEL" | cut -f1))."
+          MODEL_SOURCE="$RUNNER_TEMP/fortnite-model"
+          test -s "$MODEL_SOURCE/fortnite-player.tflite"
+          test -s "$MODEL_SOURCE/fortnite-player.json"
+          test -s "$MODEL_SOURCE/fortnite-player.sha256"
+          (cd "$MODEL_SOURCE" && sha256sum --check fortnite-player.sha256)
           python - <<'PY'
           import json
           from pathlib import Path
-          profile = json.loads(Path("app/src/main/assets/models/qualcomm-yolov8-fortnite.json").read_text())
-          assert profile["roles"] == ["body"], "The baseline must target only COCO person class 0"
-          assert profile["inputSize"] == 640, "The Qualcomm model expects a 640 px input"
-          assert profile["endToEnd"] is False, "The raw YOLOv8 output must use the anchor decoder"
-          print("Fortnite baseline profile validated.")
+          manifest = json.loads(Path("$RUNNER_TEMP/fortnite-model/fortnite-player.json").read_text())
+          model = Path("$RUNNER_TEMP/fortnite-model/fortnite-player.tflite")
+          assert manifest["bytes"] == model.stat().st_size
+          assert manifest["inputSize"] in (320, 416, 512, 640)
+          assert manifest["endToEnd"] is False
+          assert "body" in manifest["roles"]
+          print("Trained model manifest validated.")
           PY
+          mkdir -p app/src/main/assets/models
+          cp "$MODEL_SOURCE/fortnite-player.tflite" app/src/main/assets/models/
+          cp "$MODEL_SOURCE/fortnite-player.json" app/src/main/assets/models/
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
