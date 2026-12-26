@@ -50,4 +50,4 @@ tasks.register("verifyImageLabModel") {
     }
 }
 
-tasks.named("preBuild") { dependsOn("downloadImageLabModel") }
+tasks.named("preBuild") { dependsOn("verifyImageLabModel") }
