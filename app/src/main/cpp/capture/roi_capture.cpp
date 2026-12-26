@@ -38,7 +38,7 @@ CaptureGeometry RoiCapture::geometry() const {
 
 RoiRect RoiCapture::currentRoi() const {
     return computeRoi(geometry(), zoneRadius_.load(std::memory_order_relaxed),
-                      modelSize_.load(std::memory_order_relaxed));
+                      modelSize_.load(std::memory_order_relaxed), fullScreenDetection_.load(std::memory_order_relaxed));
 }
 
 bool RoiCapture::ingest(AHardwareBuffer* buffer, int64_t imageTimestampNs) {
