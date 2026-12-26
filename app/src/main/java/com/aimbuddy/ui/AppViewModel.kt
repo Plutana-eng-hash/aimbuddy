@@ -525,6 +525,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Replaces a bundled model directory without exposing a partially copied model. The .previous
+     * suffix is also recovered by ModelCatalog.tidy() if Android kills the process mid-install.
+     */
+    private fun swapIn(staging: File, target: File) {
+        val parent = target.parentFile ?: throw IOException("Model target has no parent folder")
+        val previous = File(parent, target.name + ".previous")
+        previous.deleteRecursively()
+        val hadPrevious = target.exists()
+        if (hadPrevious && !target.renameTo(previous)) {
+            throw IOException("Could not move the previous model out of the install path")
+        }
+        if (!staging.renameTo(target)) {
+            if (hadPrevious && !previous.renameTo(target)) {
+                throw IOException("Model install failed and the previous model needs recovery")
+            }
+            throw IOException("Could not move the validated Fortnite model into place")
+        }
+        previous.deleteRecursively()
+    }
+
     fun useModel(id: String) {
         if (catalog.setActiveModel(id)) {
             refreshModels()
