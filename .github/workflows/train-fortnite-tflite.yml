@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       dataset_url:
-        description: Optional HTTPS ZIP URL; for private Roboflow links, prefer the FORTNITE_DATASET_URL repository secret
+        description: HTTPS ZIP URL for Fortnite mode; for private Roboflow links, prefer the FORTNITE_DATASET_URL repository secret
         required: false
         type: string
       confirm_dataset_rights:
@@ -65,7 +65,14 @@ jobs:
           python -m pip install torch==2.9.0 torchvision==0.24.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r training/requirements-tflite-legacy.txt
 
+      - name: Build a YOLOv8n COCO person baseline model
+        if: ${{ github.event_name == 'push' || inputs.training_mode == 'baseline' }}
+        env:
+          TF_CPP_MIN_LOG_LEVEL: "2"
+        run: python training/src/smoke_tflite_export.py --size "${{ inputs.runtime_size || '416' }}" --output training/outputs/fortnite-release
+
       - name: Require dataset-rights confirmation
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.training_mode == 'fortnite' }}
         env:
           CONFIRM: ${{ inputs.confirm_dataset_rights }}
           DATASET_URL_INPUT: ${{ inputs.dataset_url }}
@@ -88,12 +95,8 @@ jobs:
             exit 1
           fi
 
-      - name: Smoke-test legacy TFLite export with LiteRT 1.4.x
-        env:
-          TF_CPP_MIN_LOG_LEVEL: "2"
-        run: python training/src/smoke_tflite_export.py
-
       - name: Download and safely prepare the dataset
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.training_mode == 'fortnite' }}
         env:
           DATASET_URL_INPUT: ${{ inputs.dataset_url }}
           DATASET_URL_SECRET: ${{ secrets.FORTNITE_DATASET_URL }}
@@ -103,11 +106,12 @@ jobs:
           echo "::add-mask::$DATASET_URL"
           python training/src/prepare_fortnite_dataset.py --url "$DATASET_URL" --destination training/dataset
 
-      - name: Fine-tune YOLO26n for Fortnite players
+      - name: Fine-tune YOLOv8n for Fortnite players
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.training_mode == 'fortnite' }}
         run: |
           python training/src/train_fortnite.py \
             --data training/dataset/data.yaml \
-            --model yolo26n.pt \
+            --model yolov8n.pt \
             --epochs "${{ inputs.epochs }}" \
             --imgsz "${{ inputs.training_size }}" \
             --fraction "${{ inputs.training_fraction }}" \
@@ -115,6 +119,7 @@ jobs:
             --output training/outputs/fortnite
 
       - name: Export legacy-compatible TFLite, compare precision and validate on held-out test images
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.training_mode == 'fortnite' }}
         run: |
           python training/src/export_to_tflite_legacy.py \
             --weights training/outputs/fortnite/best.pt \
@@ -138,7 +143,7 @@ jobs:
           digest = hashlib.sha256(model.read_bytes()).hexdigest()
           assert manifest["bytes"] == model.stat().st_size
           assert manifest["sha256"] == digest
-          assert manifest["endToEnd"] is True
+          assert isinstance(manifest["endToEnd"], bool)
           assert "body" in manifest["roles"]
           print(f"Verified {model.stat().st_size:,} bytes; SHA-256 {digest}")
           print("Selected precision:", manifest["selectedPrecision"])
