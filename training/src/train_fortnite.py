@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 from pathlib import Path
 
 import yaml
-from ultralytics import YOLO
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 BODY_WORDS = ("player", "enemy", "opponent", "character", "target", "object")
@@ -123,6 +123,8 @@ def main() -> int:
         json.dumps({"names": names, "roles": roles}, indent=2) + "\n", encoding="utf-8"
     )
 
+    from ultralytics import YOLO
+
     model = YOLO(args.model)
     model.train(
         data=str(data_yaml),
@@ -168,7 +170,6 @@ def main() -> int:
     if not best.is_file():
         raise FileNotFoundError(f"Training finished without best.pt: {best}")
     shutil_target = args.output / "best.pt"
-    import shutil
     shutil.copy2(best, shutil_target)
     print(f"Best checkpoint: {shutil_target}")
     return 0
