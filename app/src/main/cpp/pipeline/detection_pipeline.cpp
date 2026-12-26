@@ -20,10 +20,10 @@ constexpr std::chrono::milliseconds kFrameWait{50};
 /// Weight of the newest sample in the smoothed statistics (about the last 20 samples).
 constexpr float kStatsSmoothing = 0.05f;
 
-/// The camera is looked at on a frame at least this long after the last one it was looked at on. That is 30 times a second:
-/// often enough that the newest reading is never more than a frame or two old when a box is drawn, and cheap enough
-/// not to take much from the game.
-constexpr int64_t kCameraLookIntervalNs = 30'000'000;
+/// The camera is looked at at most 25 times a second. The motion estimator is deliberately kept off the
+/// detector's critical path: a 40 ms cadence is still frequent enough for camera compensation while leaving
+/// more CPU time for the game and model inference on thermally constrained phones.
+constexpr int64_t kCameraLookIntervalNs = 40'000'000;
 
 /// How often debug builds print the statistics to the log.
 constexpr int64_t kStatsLogIntervalNs = 5'000'000'000;
