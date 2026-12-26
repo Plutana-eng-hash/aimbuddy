@@ -49,7 +49,7 @@ jobs:
           restore-keys: |
             aimbuddy-gradle-${{ runner.os }}-
 
-      - name: Validate release signing secrets
+      - name: Decode and validate release keystore
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -65,13 +65,24 @@ jobs:
           [[ -n "${KEY_PASSWORD:-}" ]] || missing+=(KEY_PASSWORD)
           if (( ${#missing[@]} )); then
             printf 'Missing required GitHub repository secrets: %s\n' "${missing[*]}"
-            echo 'A distributable release must use the same private signing key as previous releases.'
-            echo 'See docs/Releasing.md for keystore setup. No debug-signed APK will be published.'
+            echo 'Add these under Settings > Secrets and variables > Actions > Repository secrets.'
             exit 1
           fi
+
           mkdir -p "$RUNNER_TEMP/aimbuddy-keystore"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aimbuddy-keystore/release.jks"
-          test -s "$RUNNER_TEMP/aimbuddy-keystore/release.jks"
+          KEYSTORE_FILE="$RUNNER_TEMP/aimbuddy-keystore/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
+          if [[ ! -s "$KEYSTORE_FILE" ]]; then
+            echo "::error::KEYSTORE_BASE64 decoded to an empty file. Recreate the Base64 value from upload.jks."
+            exit 1
+          fi
+
+          echo "Decoded keystore size: $(wc -c < "$KEYSTORE_FILE") bytes"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" >/dev/null; then
+            echo "::error::The decoded keystore is invalid, truncated, the store password is wrong, or KEY_ALIAS does not exist. Re-copy the complete Base64 output and verify the password and alias."
+            exit 1
+          fi
+          echo "Keystore format, store password, and alias validated."
 
       - name: Build optimized release APK
         env:
