@@ -53,11 +53,13 @@ jobs:
           test -s "$MODEL_SOURCE/fortnite-player.json"
           test -s "$MODEL_SOURCE/fortnite-player.sha256"
           (cd "$MODEL_SOURCE" && sha256sum --check fortnite-player.sha256)
-          python - <<'PY'
+          MODEL_SOURCE="$MODEL_SOURCE" python - <<'PY'
           import json
+          import os
           from pathlib import Path
-          manifest = json.loads(Path("$RUNNER_TEMP/fortnite-model/fortnite-player.json").read_text())
-          model = Path("$RUNNER_TEMP/fortnite-model/fortnite-player.tflite")
+          source = Path(os.environ["MODEL_SOURCE"])
+          manifest = json.loads((source / "fortnite-player.json").read_text())
+          model = source / "fortnite-player.tflite"
           assert manifest["bytes"] == model.stat().st_size
           assert manifest["inputSize"] in (320, 416, 512, 640)
           assert manifest["endToEnd"] is False
