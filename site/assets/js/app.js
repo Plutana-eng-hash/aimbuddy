@@ -35,20 +35,35 @@ async function loadModels() {
   }
 }
 async function loadRelease() {
-  const release = await github("releases/latest");
-  const assets = Array.isArray(release.assets) ? release.assets : [];
-  const apk = assets.find((asset)=>/\.apk$/i.test(asset.name) && !/-debug\.apk$/i.test(asset.name));
-  $("release-name").textContent = release.name || release.tag_name || "Latest release";
-  $("release-notes").textContent = release.body ? release.body.replace(/[#>*`]/g," ").replace(/\s+/g," ").trim().slice(0,220) : `Published ${dateLabel(release.published_at)}.`;
-  if (apk) {
-    $("release-download").href = apk.browser_download_url;
-    $("release-download").textContent = `Download ${apk.name} · ${(apk.size/1048576).toFixed(1)} MB ↗`;
-    $("download-latest").href = apk.browser_download_url;
-    $("download-latest").innerHTML = "Download latest APK <b>↗</b>";
-  } else {
-    $("release-download").href = release.html_url;
-    $("release-download").textContent = "Open latest release ↗";
-    $("download-latest").href = release.html_url;
+  try {
+    const release = await github("releases/latest");
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const apk = assets.find((asset)=>/\.apk$/i.test(asset.name) && !/-debug\.apk$/i.test(asset.name));
+    $("release-name").textContent = release.name || release.tag_name || "Latest release";
+    $("release-notes").textContent = release.body ? release.body.replace(/[#>*`]/g," ").replace(/\s+/g," ").trim().slice(0,220) : `Published ${dateLabel(release.published_at)}.`;
+    if (apk) {
+      $("release-download").href = apk.browser_download_url;
+      $("release-download").textContent = `Download ${apk.name} · ${(apk.size/1048576).toFixed(1)} MB ↗`;
+      $("download-latest").href = apk.browser_download_url;
+      $("download-latest").innerHTML = "Download latest APK <b>↗</b>";
+    } else {
+      $("release-download").href = release.html_url;
+      $("release-download").textContent = "Open latest release ↗";
+      $("download-latest").href = release.html_url;
+    }
+  } catch (error) {
+    // This repository publishes APKs as Actions artifacts rather than GitHub Releases.
+    const data = await github("actions/artifacts?per_page=30");
+    const artifact = (data.artifacts || []).find((item)=>!item.expired && item.name.startsWith("AimBuddy-release"));
+    if (!artifact) throw new Error("No published release or unexpired APK build artifact was found.");
+    const runUrl = `https://github.com/${OWNER}/${REPO}/actions/runs/${artifact.workflow_run.id}`;
+    const version = artifact.name.replace(/^AimBuddy-release-?/,"");
+    $("release-name").textContent = `APK build available · ${version}`;
+    $("release-notes").textContent = `There is no published GitHub Release yet. The latest signed APK is in the Actions artifact from ${dateLabel(artifact.created_at)}. Open the build page and download its artifact.`;
+    $("release-download").href = runUrl;
+    $("release-download").textContent = "Open latest APK build artifact ↗";
+    $("download-latest").href = runUrl;
+    $("download-latest").innerHTML = "Get latest APK build <b>↗</b>";
   }
 }
 async function loadWorkflows() {
@@ -60,8 +75,8 @@ async function loadWorkflows() {
     const kind = status === "success" ? "success" : (status === "failure" || status === "cancelled" ? "failure" : "running");
     return `<a class="workflow-row" href="${escapeHtml(run.html_url)}" target="_blank" rel="noreferrer" style="text-decoration:none;color:inherit"><span class="workflow-dot ${kind}"></span><span class="workflow-info"><strong>${escapeHtml(run.name || run.display_title || "Workflow")}</strong><small>${escapeHtml(run.display_title || run.head_branch || "master")} · ${dateLabel(run.updated_at)}</small></span><span class="workflow-result">${escapeHtml(status.toUpperCase())}</span></a>`;
   }).join("");
-  const latest = runs[0];
-  $("assist-status-text").textContent = `Latest workflow: ${latest.name || "GitHub Actions"} · ${dateLabel(latest.updated_at)}`;
+  const latest = runs.find((run)=>String(run.name || \"\").toLowerCase().includes(\"build signed release apk\")) || runs[0];
+  $("assist-status-text").textContent = `Latest APK build: ${latest.name || "GitHub Actions"} · ${dateLabel(latest.updated_at)}`;
   $("assist-status-value").textContent = latest.status === "completed" ? String(latest.conclusion || "DONE").toUpperCase() : "RUNNING";
   $("assist-status").classList.toggle("is-failed", latest.conclusion === "failure");
 }
