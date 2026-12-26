@@ -1,8 +1,19 @@
 name: Train Fortnite TFLite model
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - "training/**"
+      - ".github/workflows/train-fortnite-tflite.yml"
   workflow_dispatch:
     inputs:
+      training_mode:
+        description: Build a ready-to-use COCO person baseline or fine-tune on a licensed Fortnite dataset
+        required: true
+        type: choice
+        options: ["baseline", "fortnite"]
+        default: "baseline"
       dataset_url:
         description: HTTPS ZIP URL for Fortnite mode; for private Roboflow links, prefer the FORTNITE_DATASET_URL repository secret
         required: false
