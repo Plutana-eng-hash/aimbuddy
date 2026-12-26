@@ -1,6 +1,7 @@
 #include "target_overlay.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace aimbuddy {
