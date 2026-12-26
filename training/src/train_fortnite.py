@@ -109,7 +109,7 @@ def validate_dataset(data_yaml: Path) -> tuple[dict, list[str], list[str]]:
     if errors:
         raise ValueError("Dataset validation failed:\n- " + "\n- ".join(errors[:40]))
     print(f"Dataset validated: images={counts}; body_boxes={body_box_counts}; classes={names}; AimBuddy roles={roles}")
-    return config, names, roles
+    return config, names, roles, counts, body_box_counts
 
 
 def main() -> int:
@@ -135,7 +135,14 @@ def main() -> int:
         parser.error("--fraction must be between 0.01 and 1.0")
 
     data_yaml = args.data.resolve()
-    config, names, roles = validate_dataset(data_yaml)
+    config, names, roles, image_counts, body_box_counts = validate_dataset(data_yaml)
+    effective_images = int(image_counts["train"] * args.fraction)
+    effective_body_boxes = int(body_box_counts["train"] * args.fraction)
+    if effective_images < 30 or effective_body_boxes < 30:
+        raise ValueError(
+            f"Training fraction {args.fraction:.2f} leaves only {effective_images} images and "
+            f"{effective_body_boxes} player boxes; use a larger fraction."
+        )
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "class_roles.json").write_text(
         json.dumps({"names": names, "roles": roles}, indent=2) + "\n", encoding="utf-8"
