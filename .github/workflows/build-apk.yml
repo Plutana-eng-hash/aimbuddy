@@ -64,7 +64,7 @@ jobs:
           [[ -n "${KEY_ALIAS:-}" ]] || missing+=(KEY_ALIAS)
           [[ -n "${KEY_PASSWORD:-}" ]] || missing+=(KEY_PASSWORD)
           if (( ${#missing[@]} )); then
-            printf 'Missing required GitHub repository secrets: %s\n' "${missing[*]}"
+            printf 'Missing required GitHub repository secrets: %s\\n' "${missing[*]}"
             echo 'Add these under Settings > Secrets and variables > Actions > Repository secrets.'
             exit 1
           fi
@@ -73,13 +73,13 @@ jobs:
           KEYSTORE_FILE="$RUNNER_TEMP/aimbuddy-keystore/release.jks"
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
           if [[ ! -s "$KEYSTORE_FILE" ]]; then
-            echo "::error::KEYSTORE_BASE64 decoded to an empty file. Recreate the Base64 value from upload.jks."
+            echo "::error::KEYSTORE_BASE64 decoded to an empty file."
             exit 1
           fi
 
           echo "Decoded keystore size: $(wc -c < "$KEYSTORE_FILE") bytes"
           if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" >/dev/null; then
-            echo "::error::The decoded keystore is invalid, truncated, the store password is wrong, or KEY_ALIAS does not exist. Re-copy the complete Base64 output and verify the password and alias."
+            echo "::error::The decoded keystore is invalid, the store password is wrong, or KEY_ALIAS does not exist."
             exit 1
           fi
           echo "Keystore format, store password, and alias validated."
@@ -100,8 +100,18 @@ jobs:
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK" || { echo "Release APK was not produced."; find app/build/outputs -type f -maxdepth 6 -print; exit 1; }
-          apksigner verify --verbose --print-certs "$APK"
+          test -s "$APK" || { echo "Release APK was not produced."; find app/build/outputs -maxdepth 6 -type f -print; exit 1; }
+
+          BUILD_TOOLS_VERSION="36.0.0"
+          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
+          if [[ ! -x "$APKSIGNER" ]]; then
+            echo "::error::apksigner not found at $APKSIGNER"
+            echo "Installed Build Tools:"
+            find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner -type f -print 2>/dev/null || true
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
           mkdir -p release-artifacts
           VERSION=$(grep '^aimbuddy.versionName=' gradle.properties | head -n1 | cut -d= -f2-)
           test -n "$VERSION"
