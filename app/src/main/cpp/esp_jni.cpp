@@ -606,6 +606,7 @@ Java_com_aimbuddy_NativeBridge_onFrame(JNIEnv* env, jclass /* clazz */, jobject 
     g_pipeline.setColourTarget(makeColourTarget(settings));
     // The region is copied before this call returns, so the buffer can be recycled right away.
     g_pipeline.capture().setZoneRadius(settings.detectionZoneRadius);
+    g_pipeline.capture().setFullScreenDetection(settings.fullScreenDetection);
     g_pipeline.capture().ingest(buffer, static_cast<int64_t>(timestamp));
 }
 
