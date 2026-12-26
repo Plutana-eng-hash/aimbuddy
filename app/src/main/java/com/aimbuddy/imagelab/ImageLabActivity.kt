@@ -214,8 +214,8 @@ private fun ImageLabScreen(
                     val dst = IntSize(drawWidth.toInt().coerceAtLeast(1), drawHeight.toInt().coerceAtLeast(1))
                     drawImage(source.asImageBitmap(), dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()), dstSize = dst)
                     if (!showOriginal && mask != null) {
-                        if (pixels) pixelMask?.let { drawMask(it, left, top, drawWidth, drawHeight) }
                         if (fill) fillMask?.let { drawMask(it, left, top, drawWidth, drawHeight) }
+                        if (pixels) pixelMask?.let { drawMask(it, left, top, drawWidth, drawHeight) }
                         if (outline) outlineMask?.let { drawMask(it, left, top, drawWidth, drawHeight) }
                     }
                 }
