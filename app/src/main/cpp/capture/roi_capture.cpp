@@ -57,7 +57,7 @@ bool RoiCapture::ingest(AHardwareBuffer* buffer, int64_t imageTimestampNs) {
     geometry.captureWidth = static_cast<int>(desc.width);
     geometry.captureHeight = static_cast<int>(desc.height);
     const RoiRect roi = computeRoi(geometry, zoneRadius_.load(std::memory_order_relaxed),
-                                   modelSize_.load(std::memory_order_relaxed));
+                                   modelSize_.load(std::memory_order_relaxed), fullScreenDetection_.load(std::memory_order_relaxed));
     if (roi.side <= 0) {
         return false;
     }
