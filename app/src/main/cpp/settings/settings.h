@@ -29,6 +29,9 @@ struct Settings {
     int boxThickness = 2;                 ///< Pixels, 1 to 6.
     bool showLabels = true;               ///< Confidence next to each box.
     bool showAimPoint = true;             ///< A marker where the assist aims.
+    bool showTrackIds = true;              ///< Persistent identity numbers from the live tracker.
+    bool showTrackState = false;           ///< Show confirmed/coasting state and accumulated observations.
+    bool showMotionVector = false;         ///< Show a short visual estimate of recent movement.
     bool showSnapLine = false;            ///< A line to the nearest target...
     int snapLineFrom = 0;                 ///< ...from 0 the crosshair, 1 the middle of the top of the screen, 2 of its bottom.
     bool showCount = false;               ///< How many targets are in view.
