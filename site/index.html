@@ -50,11 +50,10 @@
       <div class="section-head"><div><div class="eyebrow">01 / MODEL LIBRARY</div><h2>Choose what runs.</h2></div><p>The app's Models screen separates models already on your phone from downloadable store models.</p></div>
       <div class="model-layout">
         <div class="model-screen">
-          <div class="mock-head"><span>‹ &nbsp; Models</span><span class="import">＋ Import</span></div>
-          <div class="tabs"><b>INSTALLED</b><span>STORE</span></div>
-          <div class="model-item selected"><div class="model-symbol">AI</div><div><b>Active model</b><small>Selected for the next assist session</small></div><span class="check">✓</span></div>
-          <div class="model-item"><div class="model-symbol muted">TFL</div><div><b>Imported model</b><small>Local .tflite model file</small></div><span class="more">•••</span></div>
-          <div class="model-footer">SELECT A MODEL · IMPORT YOUR OWN · DELETE LOCAL MODELS</div>
+          <div class="mock-head"><span>Models / Store catalogue</span><span class="live-tag" id="model-load-state">LIVE DATA</span></div>
+          <div class="tabs"><b>AVAILABLE MODELS</b><span>FROM REPOSITORY</span></div>
+          <div id="store-models" class="store-models" aria-live="polite"><div class="loading-row">Loading the real model catalogue…</div></div>
+          <div class="model-footer">MODEL DETAILS AND FILES FROM model/index.json</div>
         </div>
         <div class="model-details"><div class="eyebrow">IN THE APP</div><h3>Installed and Store tabs</h3><ul><li><b>Installed</b><span>Select an available model and manage local files.</span></li><li><b>Store</b><span>Load the model catalogue and download supported models.</span></li><li><b>Import</b><span>Pick local model files from Android's document picker.</span></li></ul><a class="inline-link" href="https://github.com/Plutana-eng-hash/aimbuddy/tree/master/app/src/main/java/com/aimbuddy/ui/models" target="_blank" rel="noreferrer">Browse model screen source ↗</a></div>
       </div>
@@ -87,9 +86,17 @@
       </div>
     </section>
 
+    <section class="live-section" id="live">
+      <div class="section-head"><div><div class="eyebrow">04 / LIVE REPOSITORY DATA</div><h2>Connected to the project.</h2></div><p>This section reads real release and Actions data from GitHub. It does not pretend to be connected to a phone.</p></div>
+      <div class="live-grid">
+        <article class="live-card"><div class="live-label">LATEST RELEASE</div><h3 id="release-name">Checking releases…</h3><p id="release-notes">Fetching the newest published app release.</p><a id="release-download" class="inline-link" href="https://github.com/Plutana-eng-hash/aimbuddy/releases" target="_blank" rel="noreferrer">Open releases ↗</a></article>
+        <article class="live-card"><div class="live-label">LATEST WORKFLOWS</div><div id="workflow-list" class="workflow-list" aria-live="polite"><div class="loading-row">Checking GitHub Actions…</div></div><a class="inline-link" href="https://github.com/Plutana-eng-hash/aimbuddy/actions" target="_blank" rel="noreferrer">All workflow runs ↗</a></article>
+      </div>
+      <div class="live-foot"><span id="last-updated">Not yet updated</span><button id="refresh-data" type="button">Refresh live data ↻</button></div>
+    </section>
     <section class="download">
-      <div><div class="eyebrow">GET AIMBUDDY</div><h2>Install the Android app.</h2><p>Download the latest available release from GitHub.</p></div>
-      <a class="btn primary" href="https://github.com/Plutana-eng-hash/aimbuddy/releases" target="_blank" rel="noreferrer">View APK releases <b>↗</b></a>
+      <div><div class="eyebrow">GET AIMBUDDY</div><h2>Install the Android app.</h2><p id="download-copy">Find the latest release and its actual APK asset.</p></div>
+      <a class="btn primary" id="download-latest" href="https://github.com/Plutana-eng-hash/aimbuddy/releases" target="_blank" rel="noreferrer">View APK releases <b>↗</b></a>
     </section>
   </main>
   <footer><a class="brand" href="./"><span class="brand-mark">A</span><span>AIMBUDDY</span></a><span>ANDROID VISION TOOLKIT</span><span>© <span id="year">2026</span> PLUTANA</span></footer>
