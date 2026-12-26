@@ -29,7 +29,7 @@ The current app bundles LiteRT 1.4.2 and uses the legacy Interpreter C API plus 
 
 To preserve the working runtime and its existing GPU path, this training workflow pins Ultralytics 8.4.82, the last release with the original ONNX → TensorFlow SavedModel → TFLite converter. The resulting YOLO26 detection model uses NHWC `[1,S,S,3]` input and end-to-end `[1,300,6]` output, matching AimBuddy's existing TFLite input writer and end-to-end decoder. The profile sets `endToEnd=true`.
 
-The old export's `int8=True` option produces several files. The pipeline selects only the INT8-weight / FP32-activation `*_int8.tflite` model, and excludes the full-integer files. Ultralytics' published comparison found severe box-coordinate errors in those full-integer files for YOLO26. The quantized candidate is deployed only when its held-out mAP50–95 is within 0.015 of FP32.
+The old export's `quantize=8` option produces several files. The pipeline selects only the INT8-weight / FP32-activation `*_int8.tflite` model, and excludes the full-integer files. Ultralytics' published comparison found severe box-coordinate errors in those full-integer files for YOLO26. The quantized candidate is deployed only when its held-out mAP50–95 is within 0.015 of FP32.
 
 ## Fortnite-specific dataset plan
 
