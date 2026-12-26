@@ -110,6 +110,7 @@ def main() -> int:
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--fraction", type=float, default=0.25, help="Fraction of training images to use")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--output", type=Path, default=Path("training/outputs/fortnite"))
     args = parser.parse_args()
@@ -120,6 +121,8 @@ def main() -> int:
         parser.error("--imgsz must be 512, 640 or 768")
     if args.batch < 1 or args.batch > 16:
         parser.error("--batch must be between 1 and 16")
+    if not 0.01 <= args.fraction <= 1.0:
+        parser.error("--fraction must be between 0.01 and 1.0")
 
     data_yaml = args.data.resolve()
     config, names, roles = validate_dataset(data_yaml)
@@ -137,6 +140,7 @@ def main() -> int:
         imgsz=args.imgsz,
         batch=args.batch,
         workers=args.workers,
+        fraction=args.fraction,
         device=args.device,
         project=str(args.output / "runs"),
         name="fortnite-player",
