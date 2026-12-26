@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - "training/**"
+      - "model/**"
       - ".github/workflows/train-fortnite-tflite.yml"
   workflow_dispatch:
     inputs:
@@ -69,6 +70,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+
+      - name: Validate model index and training pipeline
+        run: |
+          python -m pip install --quiet pyyaml
+          python model/index.py --check
+          python -m py_compile training/src/prepare_fortnite_dataset.py training/src/train_fortnite.py training/src/export_to_tflite_legacy.py training/src/smoke_tflite_export.py
+          python -m unittest discover -s training/tests -p "test_fortnite_training.py" -v
 
       - name: Install CPU training, TensorFlow conversion and LiteRT 1.4.x validation dependencies
         run: |
