@@ -4,17 +4,35 @@ This is a research shortlist and a repeatable training route, not a blanket stat
 
 ## Public dataset leads
 
-The following pages expose Fortnite player/object-detection datasets. Counts and licenses can change; re-check the live version before downloading.
+Roboflow's current Fortnite object-detection search returns hundreds of results, but many are duplicated, merged, unrelated to player detection, or have no visible license. The most useful leads found in this research are below. Counts and licenses can change; re-check the exact version before downloading.
 
-| Dataset | Reported images | Displayed license | Notes |
+| Dataset | Reported images | Displayed license | Assessment |
 |---|---:|---|---|
-| [Fortnite Player Detection — Fortnite Player Detection](https://universe.roboflow.com/fortnite-player-detection-2dqrw/fortnite-player-detection-ezmk0) | 496 | CC BY 4.0 | One-class player boxes; useful starter set. |
-| [Fortnite Player Detection — Yolo](https://universe.roboflow.com/yolo-1j5r7/fortnite-player-detection-hpiac-duneo) | 1,884 | MIT | Larger candidate; inspect annotation quality and provenance. |
+| [fortnite — gh2stware x aimhub](https://universe.roboflow.com/gh2stware-x-aimhub/fortnite-z7hzn) | 9,835 on dataset page; model page references 23,611 | CC BY 4.0 | Strong candidate to inspect first. One class, published model reports mAP50 87.6%, precision 95.4%, recall 82.8%; those are the uploader's model metrics, not independent validation. The class name is a skin-detector label, so confirm it is actually a player box before training. |
+| [FortniteEnemyDetection — ML Aimbot](https://universe.roboflow.com/ml-aimbot/fortniteenemydetection) | 3,162 on page; model info references 5,987 for version 2 | CC BY 4.0 | Useful class structure: head, person, Fortnite, Enemy and Players. Check version-specific counts and whether boxes consistently represent visible players. |
+| [Fortnite Aim Trainer — fe](https://universe.roboflow.com/fe-lfdlp/fortnite-aim-trainer) | 66,691 | CC BY 4.0 | Largest candidate found. It has 36 classes; its published model reports only 22.1% mAP50, 42.7% precision and 25.5% recall. Treat as noisy/imbalanced until audited; do not blindly train on all 66k. |
+| [Fortnite Player Detection — Yolo](https://universe.roboflow.com/yolo-1j5r7/fortnite-player-detection-hpiac-duneo) | 1,884 | MIT | One-class player candidate; inspect provenance and annotation quality. |
+| [Fortnite Player Detection — Fortnite Player Detection](https://universe.roboflow.com/fortnite-player-detection-2dqrw/fortnite-player-detection-ezmk0) | 496 | CC BY 4.0 | Small starter set. |
 | [Fortnite Player — RagedStudio](https://universe.roboflow.com/ragedstudio/fortnite-player) | 175 | CC BY 4.0 | Small supplementary set. |
-| [Fortnite Player Detection — y4qe3n](https://universe.roboflow.com/y4qe3n/fortnite-player-detection-g42ld) | 94 | CC BY 4.0 | Small reference set, not enough alone. |
-| [Fortnite Player Detection — wwasd mirror](https://universe.roboflow.com/wwasd-znwwq/fortnite-player-detection-ezmk0-nkigx) | 496 | CC BY 4.0 | Appears to mirror the first 496-image set; do not count both as independent images. |
+| [Fortnite Player Detection — y4qe3n](https://universe.roboflow.com/y4qe3n/fortnite-player-detection-g42ld) | 94 | CC BY 4.0 | Small reference set; not enough alone. |
+| [fortnite — version 4 by fortnite-yxj5s](https://universe.roboflow.com/fortnite-yxj5s/fortnite-d3kzv/dataset/4) | 1,884 (v4); later versions show 958 and 3,269 | Not surfaced on the inspected page | Dataset split is 1,735 train / 100 validation / 49 test. Use only after checking the current license; its tiny test split is weak for model selection. |
 
-These are candidate sources, not a combined training corpus. The 1,884-image page's MIT label is not a verified grant over Epic-owned screenshots. The repo does not copy any of these images or labels.
+### Larger leads with no license confirmed
+
+These appear in Roboflow's Fortnite search results, but the inspected pages did not expose a clear dataset license. They are leads to investigate, not approved training sources:
+
+| Dataset/workspace shown in search | Reported images | Caution |
+|---|---:|---|
+| [Fornite AI — Michael Rollf](https://universe.roboflow.com/michael-rollf-yy5y6) | 6,850 | Workspace page; license and project provenance not confirmed. |
+| [F3H89 — no12345](https://universe.roboflow.com/search?q=class%3AFortnite) | 9,930 | Search listing includes head/body/player labels; license not confirmed. |
+| [Final Fortnite — YOLO](https://universe.roboflow.com/search?q=class%3AFortnite) | 21,000 | Large count; license and annotation quality not confirmed. |
+| [fndata](https://universe.roboflow.com/search?q=class%3AFortnite) | 9,780 | Player labels visible in search listing; license not confirmed. |
+| [Fortnite — Fort1](https://universe.roboflow.com/search?q=class%3AFortnite) | 5,310 | Head/person/player labels visible; license not confirmed. |
+| [FORT-Cuh — Cuh Workspace](https://universe.roboflow.com/search?q=class%3AFortnite) | 3,540 | Many mixed classes including ally, bots, enemy and player; license not confirmed. |
+| [Fornite_yolov8 — FDS place](https://universe.roboflow.com/search?q=class%3AFortnite) | 1,340 | Head/person labels visible; license not confirmed. |
+| [AI Aimbot — AI AimBot](https://universe.roboflow.com/search?q=class%3AFortnite) | 1,280 | License not confirmed. |
+
+**Best starting shortlist:** inspect gh2stware x aimhub and FortniteEnemyDetection first; use the smaller one-class player sets only as supplemental data after deduplication. The 66.7k set is large but its published metrics are weak, so it needs label auditing and filtering. Do not combine duplicate mirrors or count a model's training-image count as a separate dataset version.
 
 ## Rights and image acquisition
 
