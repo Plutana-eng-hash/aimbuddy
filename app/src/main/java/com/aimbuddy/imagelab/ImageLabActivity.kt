@@ -103,7 +103,7 @@ class ImageLabActivity : AppCompatActivity() {
                     onPick = { picker.launch("image/*") },
                     onTap = ::segmentAt,
                     onBack = { finish() },
-                    onFullscreen = ::setImmersive,
+                    onFullscreen = ::setImmersiveMode,
                 )
             }
         }
@@ -131,7 +131,7 @@ class ImageLabActivity : AppCompatActivity() {
         }
     }
 
-    private fun setImmersive(enabled: Boolean) {
+    private fun setImmersiveMode(enabled: Boolean) {
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         if (enabled) {
             controller.hide(WindowInsetsCompat.Type.systemBars())
