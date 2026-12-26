@@ -81,7 +81,7 @@ class FortniteDatasetTests(unittest.TestCase):
             self.assertEqual(split_path(config, root / "data.yaml", "val", root), root / "valid" / "images")
             outside = root.parent / "outside"
             outside.mkdir(exist_ok=True)
-            with self.assertRaisesRegex(ValueError, "inside the dataset archive"):
+            with self.assertRaisesRegex(ValueError, "outside the dataset archive"):
                 split_path({"path": ".", "train": str(outside)}, root / "data.yaml", "train", root)
 
     def test_resolves_roboflow_paths_with_leading_parent_segments(self):
