@@ -116,11 +116,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--model", default="yolov8n.pt")
-    parser.add_argument("--epochs", type=int, default=60)
-    parser.add_argument("--imgsz", type=int, default=640)
+    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--imgsz", type=int, default=768)
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--workers", type=int, default=2)
-    parser.add_argument("--fraction", type=float, default=0.25, help="Fraction of training images to use")
+    parser.add_argument("--fraction", type=float, default=1.0, help="Fraction of training images to use")
+    parser.add_argument("--preset", choices=("balanced", "high-detail"), default="high-detail", help="Augmentation and loss profile")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--output", type=Path, default=Path("training/outputs/fortnite"))
     args = parser.parse_args()
@@ -151,6 +152,35 @@ def main() -> int:
     from ultralytics import YOLO
 
     model = YOLO(args.model)
+    # High-detail profile focuses on small/distant player visibility and visual variation.
+    # Keep the compact nano architecture for phone inference; spend the extra budget on
+    # higher-resolution training, full data coverage, and stronger but bounded augmentation.
+    preset = {
+        "balanced": {
+            "mosaic": 0.70, "mixup": 0.05, "copy_paste": 0.0,
+            "hsv_s": 0.55, "hsv_v": 0.35, "degrees": 2.0,
+            "translate": 0.10, "scale": 0.45, "shear": 1.0,
+        },
+        "high-detail": {
+            "mosaic": 0.85, "mixup": 0.08, "copy_paste": 0.0,
+            "hsv_s": 0.65, "hsv_v": 0.45, "degrees": 3.0,
+            "translate": 0.12, "scale": 0.55, "shear": 1.2,
+        },
+    }[args.preset]
+    training_settings = {
+        "model": args.model,
+        "epochs": args.epochs,
+        "training_size": args.imgsz,
+        "runtime_size_pending_export": "set by export workflow",
+        "fraction": args.fraction,
+        "batch": args.batch,
+        "preset": args.preset,
+        "augmentation": preset,
+        "optimizer": "AdamW",
+        "initial_learning_rate": 0.0015,
+        "patience": 30,
+        "close_mosaic": 12,
+    }
     model.train(
         data=str(data_yaml),
         epochs=args.epochs,
@@ -164,22 +194,28 @@ def main() -> int:
         exist_ok=True,
         pretrained=True,
         optimizer="AdamW",
-        lr0=0.002,
+        lr0=0.0015,
         lrf=0.01,
         cos_lr=True,
-        patience=20,
-        close_mosaic=10,
-        mosaic=0.7,
-        mixup=0.05,
-        copy_paste=0.10,
+        patience=30,
+        warmup_epochs=3.0,
+        weight_decay=0.0005,
+        close_mosaic=12,
+        box=8.0,
+        cls=0.5,
+        dfl=1.5,
+        max_det=300,
+        mosaic=preset["mosaic"],
+        mixup=preset["mixup"],
+        copy_paste=preset["copy_paste"],
         hsv_h=0.015,
-        hsv_s=0.55,
-        hsv_v=0.35,
-        degrees=2.0,
-        translate=0.10,
-        scale=0.45,
-        shear=1.0,
-        perspective=0.0,
+        hsv_s=preset["hsv_s"],
+        hsv_v=preset["hsv_v"],
+        degrees=preset["degrees"],
+        translate=preset["translate"],
+        scale=preset["scale"],
+        shear=preset["shear"],
+        perspective=0.0005,
         fliplr=0.5,
         flipud=0.0,
         single_cls=False,
@@ -187,6 +223,7 @@ def main() -> int:
         cache=False,
         plots=True,
         val=True,
+        save_period=10,
         seed=42,
         deterministic=True,
         verbose=True,
@@ -197,6 +234,15 @@ def main() -> int:
         raise FileNotFoundError(f"Training finished without best.pt: {best}")
     shutil_target = args.output / "best.pt"
     shutil.copy2(best, shutil_target)
+    report = {
+        "model": args.model, "epochs_requested": args.epochs, "training_size": args.imgsz,
+        "training_fraction": args.fraction, "preset": args.preset,
+        "images": image_counts, "body_boxes": body_box_counts,
+        "class_names": names, "class_roles": roles,
+        "settings": training_settings,
+        "best_checkpoint": str(shutil_target),
+    }
+    (args.output / "training-report.json").write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
     print(f"Best checkpoint: {shutil_target}")
     return 0
 

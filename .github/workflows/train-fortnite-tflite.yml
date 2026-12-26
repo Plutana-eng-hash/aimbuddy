@@ -35,19 +35,19 @@ on:
         required: true
         type: choice
         options: ["0.10", "0.25", "0.50", "1.00"]
-        default: "0.25"
+        default: "1.00"
       training_size:
         description: Training image size
         required: true
         type: choice
         options: ["512", "640", "768"]
-        default: "640"
+        default: "768"
       runtime_size:
         description: On-phone TFLite input size (smaller is faster; larger can help distant players)
         required: true
         type: choice
         options: ["320", "416", "512"]
-        default: "416"
+        default: "512"
 
 permissions:
   contents: read
@@ -189,6 +189,8 @@ jobs:
             training/outputs/fortnite-release/fortnite-player.json
             training/outputs/fortnite-release/fortnite-player.sha256
             training/outputs/fortnite-release/variant-comparison.json
+            training/outputs/fortnite/training-report.json
             training/outputs/fortnite-release/best.pt
+            training/outputs/fortnite-release/training-report.json
           if-no-files-found: error
           retention-days: 30
