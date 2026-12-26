@@ -46,6 +46,8 @@ public:
 
     /// Sets the detection-zone radius in screen pixels; takes effect on the next frame.
     void setZoneRadius(float screenPx) { zoneRadius_.store(screenPx, std::memory_order_relaxed); }
+    /// Scans the full captured screen rather than the centre crop.
+    void setFullScreenDetection(bool enabled) { fullScreenDetection_.store(enabled, std::memory_order_relaxed); }
 
     /// Sets the width and height of the network input, which sets the smallest useful region.
     void setModelSize(int pixels) { modelSize_.store(pixels, std::memory_order_relaxed); }
@@ -66,6 +68,7 @@ private:
     mutable std::mutex geometryMutex_;
     CaptureGeometry geometry_;
     std::atomic<float> zoneRadius_{200.0f};
+    std::atomic<bool> fullScreenDetection_{false};
     std::atomic<int> modelSize_{256};
     LatestMailbox<RoiFrame> mailbox_;
     FrameObserver observer_;
