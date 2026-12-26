@@ -180,7 +180,7 @@ Read [FORTNITE_DATASETS.md](FORTNITE_DATASETS.md) before sourcing images. It lis
 Run it from GitHub Actions:
 
 1. Open **Actions → Train Fortnite LiteRT model → Run workflow**.
-2. Supply an HTTPS ZIP URL for a YOLO dataset containing `data.yaml` and separate `train`, `valid/val`, and `test` image/label splits.
+2. Supply an HTTPS ZIP URL for a YOLO dataset containing `data.yaml` and separate `train`, `valid/val`, and `test` image/label splits, or save a private URL as the `FORTNITE_DATASET_URL` Actions secret.
 3. Confirm that you reviewed the dataset license and have rights to use the images and labels.
 4. Select training epochs, training resolution and phone runtime resolution.
 
