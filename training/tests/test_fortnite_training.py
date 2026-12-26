@@ -18,8 +18,8 @@ from train_fortnite import class_roles, validate_dataset
 class FortniteRoleTests(unittest.TestCase):
     def test_maps_enemy_player_head_and_teammate_roles_in_class_order(self):
         self.assertEqual(
-            class_roles(["enemy_player", "enemy_head", "teammate", "loot", "vehicle"]),
-            ["body", "head", "ignore", "ignore", "ignore"],
+            class_roles(["enemy_player", "enemy_head", "person", "teammate", "loot", "vehicle", "ally"]),
+            ["body", "head", "body", "ignore", "ignore", "ignore", "ignore"],
         )
 
     def test_single_generic_player_class_defaults_to_body(self):
