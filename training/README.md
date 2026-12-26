@@ -193,7 +193,7 @@ Local entrypoints:
 ```bash
 python training/src/prepare_fortnite_dataset.py --url "https://..." --destination training/dataset
 python training/src/train_fortnite.py --data training/dataset/data.yaml --epochs 30 --imgsz 640 --fraction 0.25 --batch 4 --device cpu
-python training/src/export_to_tflite_legacy.py --weights training/outputs/fortnite/best.pt --data training/dataset/data.yaml --roles training/outputs/fortnite/class_roles.json --size 320
+python training/src/export_to_tflite_legacy.py --weights training/outputs/fortnite/best.pt --data training/dataset/data.yaml --roles training/outputs/fortnite/class_roles.json --size 416
 ```
 
 ### Why the workflow uses Ultralytics 8.4.82
