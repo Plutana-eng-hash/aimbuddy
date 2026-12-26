@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export YOLO26 to the NHWC legacy-TFLite layout used by AimBuddy's LiteRT 1.4.x runtime."""
+"""Export YOLOv8n Fortnite weights to an AimBuddy-compatible legacy TFLite model."""
 
 from __future__ import annotations
 
