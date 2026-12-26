@@ -65,11 +65,6 @@ jobs:
           python -m pip install torch==2.9.0 torchvision==0.24.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r training/requirements-tflite-legacy.txt
 
-      - name: Smoke-test legacy TFLite export with LiteRT 1.4.x
-        env:
-          TF_CPP_MIN_LOG_LEVEL: "2"
-        run: python training/src/smoke_tflite_export.py
-
       - name: Require dataset-rights confirmation
         env:
           CONFIRM: ${{ inputs.confirm_dataset_rights }}
@@ -93,11 +88,17 @@ jobs:
             exit 1
           fi
 
+      - name: Smoke-test legacy TFLite export with LiteRT 1.4.x
+        env:
+          TF_CPP_MIN_LOG_LEVEL: "2"
+        run: python training/src/smoke_tflite_export.py
+
       - name: Download and safely prepare the dataset
         env:
           DATASET_URL_INPUT: ${{ inputs.dataset_url }}
           DATASET_URL_SECRET: ${{ secrets.FORTNITE_DATASET_URL }}
         run: |
+          set -euo pipefail
           DATASET_URL="${DATASET_URL_SECRET:-$DATASET_URL_INPUT}"
           echo "::add-mask::$DATASET_URL"
           python training/src/prepare_fortnite_dataset.py --url "$DATASET_URL" --destination training/dataset
