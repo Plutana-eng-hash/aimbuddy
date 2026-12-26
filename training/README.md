@@ -173,20 +173,20 @@ For end-to-end training context, see [docs/Training.md](../docs/Training.md).
 
 ## Fortnite-specific TFLite training
 
-The repository now has a separate, repeatable Fortnite player fine-tuning pipeline. It does not replace the existing NCNN workflow.
+The repository now has a separate Fortnite player fine-tuning pipeline. It does not replace the existing NCNN workflow.
 
-Read [FORTNITE_DATASETS.md](FORTNITE_DATASETS.md) before sourcing images. It lists public dataset leads, their displayed licenses, Epic policy notes, annotation guidance, class-to-AimBuddy-role mapping and evaluation requirements.
+Read [FORTNITE_DATASETS.md](FORTNITE_DATASETS.md) before sourcing images. It lists public dataset leads, displayed licenses, Epic policy notes, annotation guidance, class-to-AimBuddy-role mapping and evaluation requirements.
 
 Run it from GitHub Actions:
 
-1. Open **Actions → Train Fortnite LiteRT model → Run workflow**.
-2. Supply an HTTPS ZIP URL for a YOLO dataset containing `data.yaml` and separate `train`, `valid/val`, and `test` image/label splits, or save a private URL as the `FORTNITE_DATASET_URL` Actions secret.
+1. Open **Actions → Train Fortnite TFLite model → Run workflow**.
+2. Supply an HTTPS ZIP URL for a YOLO dataset containing `data.yaml` and separate `train`, `valid/val`, and `test` image/label splits. For a private Roboflow URL containing an API key, use the `FORTNITE_DATASET_URL` Actions secret instead of a visible workflow input.
 3. Confirm that you reviewed the dataset license and have rights to use the images and labels.
 4. Select training epochs, training resolution and phone runtime resolution.
 
-The workflow uses the CPU-only GitHub-hosted runner, fine-tunes `yolo26n.pt`, and compares FP32 and INT8-weight / FP32-activation legacy TFLite exports. It validates the tensor layout with Google's `ai-edge-litert` interpreter, runs a real validation image, evaluates the exported models on the held-out test split, and selects the smallest variant within 0.015 mAP50–95 of FP32.
+The workflow uses a CPU-only GitHub-hosted runner, fine-tunes YOLO26n, and compares FP32 with the legacy INT8-weight / FP32-activation TFLite export. It validates the exact NHWC input and end-to-end output tensors with TensorFlow Lite, runs a real test image, evaluates each exported model on the held-out test split, and selects the smallest model within 0.015 mAP50–95 of FP32.
 
-The selected `fortnite-player.tflite` and `fortnite-player.json` are uploaded as an artifact. A successful training run automatically triggers **Build Signed Release APK**, which downloads that artifact and packages it into the APK. On first launch, AimBuddy checks the model's SHA-256 and byte count and runs the isolated native LiteRT load/inference check before installing it. Existing active model selection is preserved.
+The selected `fortnite-player.tflite` and `fortnite-player.json` are uploaded as an artifact. A successful training run automatically triggers **Build Signed Release APK**, which downloads that artifact and packages it into the APK. On first launch, AimBuddy checks the model's SHA-256 and byte count, then invokes the isolated native LiteRT 1.4.2 model checker before installing it. Existing active model selection is preserved.
 
 Local entrypoints:
 
@@ -196,6 +196,10 @@ python training/src/train_fortnite.py --data training/dataset/data.yaml --epochs
 python training/src/export_to_tflite_legacy.py --weights training/outputs/fortnite/best.pt --data training/dataset/data.yaml --roles training/outputs/fortnite/class_roles.json --size 320
 ```
 
-The exporter is deliberately pinned to Ultralytics 8.4.82, the last release whose `format="tflite"` path uses the older ONNX → TensorFlow → TFLite converter. That keeps the exported NHWC `[1, S, S, 3]` input and end-to-end `[1, 300, 6]` output compatible with AimBuddy's existing LiteRT 1.4.2 Interpreter and GPU delegate. New Ultralytics `format="litert"` exports use NCHW and require LiteRT 2.1.4+; LiteRT 2.x removes the legacy Interpreter GPU delegate, so that format is not used until the app is migrated to CompiledModel.
+### Why the workflow uses Ultralytics 8.4.82
 
-GitHub-hosted runners in this workflow are CPU-only; large datasets and long training runs can take substantial time. The default 60 epochs is a starting point. Always test the resulting APK on the target phone and measure sustained latency and accuracy on unseen matches.
+AimBuddy currently uses LiteRT 1.4.2's legacy Interpreter C API and legacy GPU delegate. Ultralytics 8.4.83 and newer changed `format="tflite"` to the new `format="litert"` exporter. That new format changes input to NCHW `[1,3,S,S]`, returns raw output by default, and requires LiteRT 2.1.4 or newer. LiteRT 2.x no longer supports the legacy Interpreter GPU delegate.
+
+The workflow therefore pins Ultralytics 8.4.82, the final version with the original ONNX → TensorFlow SavedModel → TFLite conversion. Its YOLO26 detection model uses NHWC `[1,S,S,3]` input and end-to-end `[1,300,6]` output, which matches the current app's supported tensor layout and end-to-end decoder. The model profile sets `endToEnd=true`. The export script deliberately chooses the INT8-weight / FP32-activation file and excludes the legacy converter's full-integer files, which can have severe box-coordinate quantization errors.
+
+GitHub-hosted runners are CPU-only. The default 60 epochs is a starting point, not a guarantee of best accuracy. Always test the resulting APK on the target phone and measure sustained latency, FPS, heat and accuracy on unseen matches.
