@@ -75,7 +75,7 @@ async function loadWorkflows() {
     const kind = status === "success" ? "success" : (status === "failure" || status === "cancelled" ? "failure" : "running");
     return `<a class="workflow-row" href="${escapeHtml(run.html_url)}" target="_blank" rel="noreferrer" style="text-decoration:none;color:inherit"><span class="workflow-dot ${kind}"></span><span class="workflow-info"><strong>${escapeHtml(run.name || run.display_title || "Workflow")}</strong><small>${escapeHtml(run.display_title || run.head_branch || "master")} · ${dateLabel(run.updated_at)}</small></span><span class="workflow-result">${escapeHtml(status.toUpperCase())}</span></a>`;
   }).join("");
-  const latest = runs.find((run)=>String(run.name || \"\").toLowerCase().includes(\"build signed release apk\")) || runs[0];
+  const latest = runs.find((run)=>String(run.name || '').toLowerCase().includes('build signed release apk')) || runs[0];
   $("assist-status-text").textContent = `Latest APK build: ${latest.name || "GitHub Actions"} · ${dateLabel(latest.updated_at)}`;
   $("assist-status-value").textContent = latest.status === "completed" ? String(latest.conclusion || "DONE").toUpperCase() : "RUNNING";
   $("assist-status").classList.toggle("is-failed", latest.conclusion === "failure");
