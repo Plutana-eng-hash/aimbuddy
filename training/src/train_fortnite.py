@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
-BODY_WORDS = ("player", "person", "people", "human", "enemy", "opponent", "character", "target", "object", "body", "bot")
+BODY_WORDS = ("player", "person", "people", "human", "enemy", "opponent", "character", "target", "body", "bot", "npc")
 HEAD_WORDS = ("head", "helmet")
 IGNORE_WORDS = ("team", "teammate", "friendly", "friend", "ally", "own", "self", "loot", "weapon", "chest", "vehicle", "supply")
 
