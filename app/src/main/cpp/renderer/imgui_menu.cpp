@@ -1067,6 +1067,8 @@ bool drawVisualsTab(Settings& s) {
     }
     changed |= ImGui::Checkbox(T(Key::ShowAimPoint), &s.showAimPoint);
     changed |= ImGui::Checkbox(T(Key::ShowDetectionArea), &s.showDetectionArea);
+    changed |= ImGui::Checkbox("Full-screen detection", &s.fullScreenDetection);
+    if (s.fullScreenDetection) menu::Footnote("Scans the full captured screen instead of the centre region; this uses more processing power.");
     changed |= ImGui::Checkbox(T(Key::ShowAimReach), &s.showAimReach);
     changed |= ImGui::Checkbox(T(Key::ShowCount), &s.showCount);
     changed |= ImGui::Checkbox(T(Key::ShowPerformance), &s.showPerformance);
@@ -1283,8 +1285,8 @@ bool drawScrollingPage(const char* id, DrawPage&& drawPage) {
 
 /// How big the menu opens: most of the window's height, and a share of its width that is never narrower than a phone's short side allows.
 ImVec2 defaultMenuSize(const ImVec2& windowSize) {
-    return ImVec2(std::max(dp(300.0f), std::min(windowSize.x * 0.46f, dp(440.0f))),
-                  std::max(dp(280.0f), std::min(windowSize.y * 0.90f, dp(560.0f))));
+    return ImVec2(std::max(dp(280.0f), std::min(windowSize.x * 0.88f, dp(560.0f))),
+                  std::max(dp(260.0f), std::min(windowSize.y * 0.84f, dp(720.0f))));
 }
 
 /// Where a menu of this size goes: beside the floating icon, on the side that has the room, and inside the window.
@@ -1328,7 +1330,9 @@ bool drawMenu(Settings& settings, int bodyCount) {
         g_menuSize = defaultMenuSize(windowSize);
     }
 
-    ImGui::SetNextWindowPos(menuPositionFor(g_menuSize, windowSize), ImGuiCond_Always);
+    // Set the initial position only when the window appears. ImGui can then move it by its title bar,
+    // and reopening the menu keeps the last position instead of snapping back beside the bubble.
+    ImGui::SetNextWindowPos(menuPositionFor(g_menuSize, windowSize), ImGuiCond_Appearing);
     ImGui::SetNextWindowSize(g_menuSize, ImGuiCond_Appearing);
     ImGui::SetNextWindowSizeConstraints(ImVec2(dp(280.0f), dp(240.0f)), ImVec2(windowSize.x - dp(4.0f), windowSize.y - dp(4.0f)));
 
@@ -1336,7 +1340,7 @@ bool drawMenu(Settings& settings, int bodyCount) {
     bool open = true;
     // In streamer mode the menu keeps the size it has, so that the secure window Kotlin puts over it always matches.
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | (settings.streamerMode ? ImGuiWindowFlags_NoResize : 0);
-    if (ImGui::Begin(T(Key::AppTitle), &open, flags)) {
+    if (ImGui::Begin("Plutana Assist", &open, flags)) {
         g_menuSize = ImGui::GetWindowSize();
         const ImVec2 position = ImGui::GetWindowPos();
         g_menuRect[0] = position.x;
