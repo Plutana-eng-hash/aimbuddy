@@ -90,6 +90,7 @@ class SettingsActions(
     val updateAction: () -> Unit,
     val setAutoUpdateCheck: (Boolean) -> Unit,
     val openTouchAccess: () -> Unit,
+    val openImageLab: () -> Unit,
     val shareLog: () -> Unit,
 )
 
@@ -117,6 +118,18 @@ fun SettingsScreen(
         maxWidth = 1200.dp,
         gridState = listState,
     ) {
+        item {
+            Group(title = "Image analysis", footer = "Works on photos you choose. It does not use screen capture or connect to aim controls.") {
+                row {
+                    ListRow(
+                        title = "Open Image Lab",
+                        subtitle = "Select objects, inspect pixel masks, and preview glow, outlines, and transparent fills.",
+                        trailing = { Chevron() },
+                        onClick = actions.openImageLab,
+                    )
+                }
+            }
+        }
         item { OverlayGroup(settings, actions) }
         item { DetectionGroup(settings, actions) }
         item { AimGroup(settings, actions) }
