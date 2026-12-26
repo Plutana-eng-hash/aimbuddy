@@ -18,7 +18,7 @@ The repo does not copy or redistribute third-party Fortnite screenshots. The wor
 2. GitHub Actions safely downloads/extracts the archive and validates labels and class IDs.
 3. YOLO26n is fine-tuned at 512, 640 or 768 training resolution.
 4. FP32 and INT8-weight / FP32-activation TFLite candidates are exported at 320, 416 or 512 phone input size.
-5. TensorFlow Lite checks the actual input/output tensor layout, invokes the model on a real test image and evaluates it on the held-out test split.
+5. The LiteRT 1.4.0 Python interpreter (close to the app's Android 1.4.2 runtime) checks the actual input/output tensor layout, invokes the model on a real test image and evaluates it on the held-out test split.
 6. The smallest model within 0.015 mAP50–95 of FP32 is uploaded with a manifest and SHA-256.
 7. A successful training workflow automatically triggers the signed APK workflow, which bundles the model.
 8. On first launch, AimBuddy verifies the file's byte count and SHA-256, then runs its isolated native model checker before installing the model. Existing active model selection is preserved.
