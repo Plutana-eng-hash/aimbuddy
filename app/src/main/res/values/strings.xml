@@ -100,6 +100,7 @@
     <string name="models_delete">Delete</string>
     <string name="models_from_store">From the store</string>
     <string name="models_from_file">From a file</string>
+    <string name="models_from_bundled">Included with AimBuddy</string>
     <string name="models_installed_label">Installed</string>
     <string name="models_store_error">Can\'t reach the store.</string>
     <string name="models_store_needs_newer_app">This store lists models for a newer AimBuddy. Update the app to see them.</string>
