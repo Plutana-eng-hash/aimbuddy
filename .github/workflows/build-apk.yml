@@ -1,0 +1,211 @@
+name: Build Signed Release APK
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Train Fortnite TFLite model"]
+    types: [completed]
+    branches: [master]
+  push:
+    branches: [master]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'settings.gradle'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-apk:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    name: Build and verify release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Find the latest successful model build
+        id: model-run
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runId = context.eventName === "workflow_run"
+              ? context.payload.workflow_run.id
+              : (await github.rest.actions.listWorkflowRuns({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  workflow_id: "train-fortnite-tflite.yml",
+                  branch: "master",
+                  status: "success",
+                  per_page: 20
+                })).data.workflow_runs[0]?.id;
+            if (!runId) {
+              core.setFailed("No successful Fortnite TFLite model build exists yet. Run the 'Train Fortnite TFLite model' workflow first.");
+              return;
+            }
+            core.setOutput("run_id", String(runId));
+
+      - name: Download the trained or baseline TFLite artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: aimbuddy-fortnite-tflite
+          path: ${{ runner.temp }}/fortnite-model
+          run-id: ${{ steps.model-run.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify and bundle the latest Fortnite TFLite model
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL_SOURCE="$RUNNER_TEMP/fortnite-model"
+          test -s "$MODEL_SOURCE/fortnite-player.tflite"
+          test -s "$MODEL_SOURCE/fortnite-player.json"
+          test -s "$MODEL_SOURCE/fortnite-player.sha256"
+          (cd "$MODEL_SOURCE" && sha256sum --check fortnite-player.sha256)
+          MODEL_SOURCE="$MODEL_SOURCE" python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          source = Path(os.environ["MODEL_SOURCE"])
+          manifest = json.loads((source / "fortnite-player.json").read_text())
+          model = source / "fortnite-player.tflite"
+          assert manifest["bytes"] == model.stat().st_size
+          assert manifest["inputSize"] in (320, 416, 512, 640)
+          assert isinstance(manifest["endToEnd"], bool)
+          assert "body" in manifest["roles"]
+          print("Trained model manifest validated.")
+          PY
+          mkdir -p app/src/main/assets/models
+          cp "$MODEL_SOURCE/fortnite-player.tflite" app/src/main/assets/models/
+          cp "$MODEL_SOURCE/fortnite-player.json" app/src/main/assets/models/
+          echo "Bundled model: $(python -c 'import json; print(json.load(open("app/src/main/assets/models/fortnite-player.json"))["title"])')"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK components
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0 ndk;29.0.13113456 cmake;3.22.1'
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: aimbuddy-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            aimbuddy-gradle-${{ runner.os }}-
+
+      # CMake/NDK compilation is one of the slowest parts of this project.
+      # Restore the previous native build tree so unchanged C++ translation units
+      # do not need to be compiled again on every APK build.
+      - name: Cache native CMake build outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.cxx
+            app/build/intermediates/cxx
+          key: aimbuddy-native-${{ runner.os }}-ndk29-cmake322-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h') }}
+          restore-keys: |
+            aimbuddy-native-${{ runner.os }}-ndk29-cmake322-
+
+      - name: Decode and validate release keystore
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "${KEYSTORE_BASE64:-}" ]] || missing+=(KEYSTORE_BASE64)
+          [[ -n "${KEYSTORE_PASSWORD:-}" ]] || missing+=(KEYSTORE_PASSWORD)
+          [[ -n "${KEY_ALIAS:-}" ]] || missing+=(KEY_ALIAS)
+          [[ -n "${KEY_PASSWORD:-}" ]] || missing+=(KEY_PASSWORD)
+          if (( ${#missing[@]} )); then
+            printf 'Missing required GitHub repository secrets: %s\\n' "${missing[*]}"
+            echo 'Add these under Settings > Secrets and variables > Actions > Repository secrets.'
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/aimbuddy-keystore"
+          KEYSTORE_FILE="$RUNNER_TEMP/aimbuddy-keystore/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
+          if [[ ! -s "$KEYSTORE_FILE" ]]; then
+            echo "::error::KEYSTORE_BASE64 decoded to an empty file."
+            exit 1
+          fi
+
+          echo "Decoded keystore size: $(wc -c < "$KEYSTORE_FILE") bytes"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" >/dev/null; then
+            echo "::error::The decoded keystore is invalid, the store password is wrong, or KEY_ALIAS does not exist."
+            exit 1
+          fi
+          echo "Keystore format, store password, and alias validated."
+
+      - name: Build optimized release APK
+        env:
+          AIMBUDDY_KEYSTORE_FILE: ${{ runner.temp }}/aimbuddy-keystore/release.jks
+          AIMBUDDY_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          AIMBUDDY_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          AIMBUDDY_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Verify APK signature and metadata
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK" || { echo "Release APK was not produced."; find app/build/outputs -maxdepth 6 -type f -print; exit 1; }
+
+          BUILD_TOOLS_VERSION="36.0.0"
+          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
+          if [[ ! -x "$APKSIGNER" ]]; then
+            echo "::error::apksigner not found at $APKSIGNER"
+            echo "Installed Build Tools:"
+            find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner -type f -print 2>/dev/null || true
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+          mkdir -p release-artifacts
+          VERSION=$(grep '^aimbuddy.versionName=' gradle.properties | head -n1 | cut -d= -f2-)
+          test -n "$VERSION"
+          cp "$APK" "release-artifacts/AimBuddy-v${VERSION}.apk"
+          sha256sum "release-artifacts/AimBuddy-v${VERSION}.apk" | tee release-artifacts/SHA256SUMS.txt
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "## AimBuddy release APK" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version: $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Package: com.aimbuddy" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ABI: arm64-v8a" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Signing: verified release signature" >> "$GITHUB_STEP_SUMMARY"
+          echo '### SHA-256' >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "release-artifacts/AimBuddy-v${VERSION}.apk" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AimBuddy-release-v${{ steps.verify.outputs.version }}
+          path: |
+            release-artifacts/AimBuddy-v*.apk
+            release-artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

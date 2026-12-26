@@ -1,0 +1,16 @@
+# Legacy NHWC TFLite exporter used by AimBuddy's LiteRT 1.4.2 Interpreter/GPU delegate.
+# Run on Linux x86-64 with Python 3.12. The workflow installs CPU-only PyTorch first.
+--extra-index-url https://pypi.ngc.nvidia.com
+ultralytics==8.4.82
+numpy==1.26.4
+tensorflow==2.19.0
+tf_keras==2.19.0
+onnx==1.17.0
+onnxruntime==1.21.0
+onnx2tf==1.28.2
+onnxslim==0.1.71
+sng4onnx>=1.0.1
+onnx_graphsurgeon>=0.3.26
+ai-edge-litert==1.4.0
+protobuf>=5,<6
+PyYAML>=6.0
