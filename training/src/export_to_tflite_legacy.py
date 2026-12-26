@@ -142,7 +142,11 @@ def main() -> int:
         checkpoint = variant_dir / "best.pt"
         shutil.copy2(args.weights, checkpoint)
         model = YOLO(str(checkpoint))
-        options = {"format": "tflite", "imgsz": args.size, "int8": kind == "int8_weights"}
+        options = {
+            "format": "tflite",
+            "imgsz": args.size,
+            "quantize": 8 if kind == "int8_weights" else 32,
+        }
         if kind == "int8_weights":
             options["data"] = str(data_yaml)
         print(f"Exporting {kind} with the Ultralytics 8.4.82 legacy TFLite converter...")
