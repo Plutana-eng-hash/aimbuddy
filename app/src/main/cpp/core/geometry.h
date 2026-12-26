@@ -57,16 +57,16 @@ constexpr float kMaxRoiToModelRatio = 1.75f;
  * centre and clamped to stay inside the capture image. A capture whose shape is not the screen's (one frame of a
  * display that is changing size) gives no region, so that frame is left out.
  */
-inline RoiRect computeRoi(const CaptureGeometry& geometry, float zoneRadiusScreenPx, int modelSize) {
+inline RoiRect computeRoi(const CaptureGeometry& geometry, float zoneRadiusScreenPx, int modelSize, bool fullScreen = false) {
     RoiRect roi;
     if (!geometry.isValid() || !geometry.hasScreenShape() || modelSize <= 0) {
         return roi;
     }
     const float captureSideF = 2.0f * zoneRadiusScreenPx / geometry.screenPerCapture();
     const int shortEdge = std::min(geometry.captureWidth, geometry.captureHeight);
-    const int maxSide = std::min(static_cast<int>(static_cast<float>(modelSize) * kMaxRoiToModelRatio), shortEdge);
+    const int maxSide = fullScreen ? shortEdge : std::min(static_cast<int>(static_cast<float>(modelSize) * kMaxRoiToModelRatio), shortEdge);
     const int minSide = std::min(modelSize, maxSide);
-    int side = static_cast<int>(captureSideF + 0.5f);
+    int side = fullScreen ? shortEdge : static_cast<int>(captureSideF + 0.5f);
     side = std::max(minSide, std::min(side, maxSide));
     side &= ~1;  // even, so the centre lands on a pixel boundary
     roi.side = side;
