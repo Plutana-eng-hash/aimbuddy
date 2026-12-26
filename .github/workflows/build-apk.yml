@@ -49,6 +49,19 @@ jobs:
           restore-keys: |
             aimbuddy-gradle-${{ runner.os }}-
 
+      # CMake/NDK compilation is one of the slowest parts of this project.
+      # Restore the previous native build tree so unchanged C++ translation units
+      # do not need to be compiled again on every APK build.
+      - name: Cache native CMake build outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.cxx
+            app/build/intermediates/cxx
+          key: aimbuddy-native-${{ runner.os }}-ndk29-cmake322-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h') }}
+          restore-keys: |
+            aimbuddy-native-${{ runner.os }}-ndk29-cmake322-
+
       - name: Decode and validate release keystore
         shell: bash
         env:
