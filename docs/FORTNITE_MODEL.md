@@ -16,11 +16,11 @@ The repo does not copy or redistribute third-party Fortnite screenshots. The wor
 
 1. Supply a YOLO-format dataset ZIP with `data.yaml` and separate train, validation and test splits.
 2. GitHub Actions safely downloads/extracts the archive and validates labels and class IDs.
-3. YOLOv8n is fine-tuned at 512, 640 or 768 training resolution.
-4. FP32 and INT8-weight / FP32-activation TFLite candidates are exported at 320, 416 or 512 phone input size.
+3. The compact YOLOv8n architecture is fine-tuned with the high-detail profile: 100 epochs by default, the full training split, and 768-pixel training resolution. The profile emphasizes small/distant player detail with bounded color, scale, translation, mosaic and mixup augmentation; the model remains nano-sized for mobile inference.
+4. FP32 and INT8-weight / FP32-activation TFLite candidates are exported at 320, 416 or 512 phone input size (512 by default). The export compares actual held-out metrics and selects the smallest variant within 0.015 mAP50–95 of FP32.
 5. The LiteRT 1.4.0 Python interpreter (close to the app's Android 1.4.2 runtime) checks the actual input/output tensor layout, invokes the model on a real test image and evaluates it on the held-out test split.
 6. The smallest model within 0.015 mAP50–95 of FP32 is uploaded with a manifest and SHA-256.
-7. A successful training workflow automatically triggers the signed APK workflow, which bundles the model.
+7. The workflow uploads the validated model, manifest, comparison report, checksum and training checkpoint as an Actions artifact. A model is not described as Fortnite-trained until this dataset-specific workflow succeeds.
 8. On first launch, AimBuddy verifies the file's byte count and SHA-256, then runs its isolated native model checker before installing the model. Existing active model selection is preserved.
 
 ## Why the workflow uses the older TFLite converter
@@ -42,6 +42,12 @@ A useful first target is 2,000–5,000 distinct, well-labelled frames. Cover dis
 | ignore | teammate, team, friendly, friend, ally, own_character, self, loot, weapon, chest, vehicle |
 
 A generic one-class player detector finds visible players; it cannot infer enemy/team identity if the image provides no visual cue to distinguish them.
+
+## Training improvements
+
+The `high-detail` preset uses 768-pixel training images, 100 epochs by default, all available training images, AdamW with cosine decay and warmup, and a slightly stronger box-regression loss. Augmentation is designed to vary color, scale, position and multi-image context without extreme geometric warping. Validation and test images are never used for training. The training workflow also saves `training-report.json` with the selected preset, requested training budget, class mapping, and split counts.
+
+These settings improve the training recipe, not the evidence quality of an unreviewed dataset. Clean labels, independent match/session splits, small-player examples and hard negatives remain the largest determinants of real-world accuracy.
 
 ## Runtime-size choices
 
