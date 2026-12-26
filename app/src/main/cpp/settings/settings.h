@@ -34,6 +34,7 @@ struct Settings {
     bool showCount = false;               ///< How many targets are in view.
     bool showPerformance = false;         ///< Detection rate and delay.
     bool showDetectionArea = true;        ///< A square around the area the detector looks at.
+    bool fullScreenDetection = false;      ///< Scan the full captured screen rather than a centre crop.
     bool showAimReach = true;             ///< A circle around the crosshair, as far as the assist reaches.
 
     // --- Detection ---
