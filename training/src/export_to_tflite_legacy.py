@@ -60,10 +60,17 @@ def validate_interpreter(path: Path, size: int, sample_image: Path) -> dict:
         raise ValueError(f"Expected legacy TFLite NHWC input [1,{size},{size},3], got {input_shape}")
     if input_info["dtype"] != np.float32:
         raise ValueError(f"AimBuddy-compatible legacy export must use float32 input, got {input_info['dtype']}")
-    if output_shape != [1, 300, 6]:
-        raise ValueError(f"Expected YOLO26 end-to-end output [1,300,6], got {output_shape}")
+    end_to_end = len(output_shape) == 3 and output_shape[0] == 1 and (
+        output_shape[1:] == [300, 6] or output_shape[1:] == [6, 300]
+    )
+    if not end_to_end:
+        if len(output_shape) != 3 or output_shape[0] != 1:
+            raise ValueError(f"Expected raw YOLO output [1,channels,anchors] or [1,anchors,channels], got {output_shape}")
+        small, large = sorted(output_shape[1:])
+        if small < 5 or small > 256 or large <= small:
+            raise ValueError(f"Unsupported raw YOLO output tensor {output_shape}")
     if output_info["dtype"] != np.float32:
-        raise ValueError(f"AimBuddy-compatible end-to-end output must be float32, got {output_info['dtype']}")
+        raise ValueError(f"AimBuddy-compatible output must be float32, got {output_info['dtype']}")
 
     blank = np.zeros((1, size, size, 3), dtype=np.float32)
     interpreter.set_tensor(input_info["index"], blank)
@@ -88,6 +95,7 @@ def validate_interpreter(path: Path, size: int, sample_image: Path) -> dict:
         "input_dtype": str(input_info["dtype"]),
         "output_dtype": str(output_info["dtype"]),
         "bytes": path.stat().st_size,
+        "end_to_end": end_to_end,
     }
 
 
@@ -105,7 +113,7 @@ def main() -> int:
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--roles", type=Path, required=True)
-    parser.add_argument("--size", type=int, default=320)
+    parser.add_argument("--size", type=int, default=416)
     parser.add_argument("--output", type=Path, default=Path("training/outputs/fortnite-release"))
     args = parser.parse_args()
 
@@ -187,11 +195,11 @@ def main() -> int:
     shutil.copy2(selected_path, final_model)
     manifest = {
         "title": "AimBuddy Fortnite Player Detector",
-        "description": f"Fine-tuned YOLO26 player detector; legacy NHWC TFLite; selected precision: {selected}.",
+        "description": f"Fortnite player detector trained from YOLOv8n; legacy LiteRT TFLite; selected precision: {selected}.",
         "author": "AimBuddy training workflow",
         "version": 1,
         "roles": roles,
-        "endToEnd": True,
+        "endToEnd": reports[selected]["runtime"]["end_to_end"],
         "inputSize": args.size,
         "classNames": names,
         "selectedPrecision": selected,
