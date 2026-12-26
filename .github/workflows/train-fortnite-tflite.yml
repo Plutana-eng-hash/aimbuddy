@@ -29,7 +29,7 @@ on:
         required: true
         type: choice
         options: ["30", "60", "100"]
-        default: "30"
+        default: "100"
       training_fraction:
         description: Fraction of training images to use (reduce this for very large public datasets)
         required: true
@@ -189,8 +189,6 @@ jobs:
             training/outputs/fortnite-release/fortnite-player.json
             training/outputs/fortnite-release/fortnite-player.sha256
             training/outputs/fortnite-release/variant-comparison.json
-            training/outputs/fortnite/training-report.json
             training/outputs/fortnite-release/best.pt
-            training/outputs/fortnite-release/training-report.json
           if-no-files-found: error
           retention-days: 30
