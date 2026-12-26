@@ -101,7 +101,12 @@ def main() -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     final_model = args.output / "fortnite-player.tflite"
     shutil.copy2(exported, final_model)
-    # YOLOv8n COCO has 80 classes. Keep a role entry for every output class so\n    # the Android decoder never indexes a truncated class-role table.\n    roles = ["body"] + ["ignore"] * (len(COCO_NAMES) - 1)\n    if len(roles) != len(COCO_NAMES) or len(roles) != 80:\n        raise ValueError(f"COCO class-role map mismatch: {len(roles)} roles for {len(COCO_NAMES)} names")\n    manifest = {
+    # YOLOv8n COCO has 80 classes. Keep a role entry for every output class so
+    # the Android decoder never indexes a truncated class-role table.
+    roles = ["body"] + ["ignore"] * (len(COCO_NAMES) - 1)
+    if len(roles) != len(COCO_NAMES) or len(roles) != 80:
+        raise ValueError(f"COCO class-role map mismatch: {len(roles)} roles for {len(COCO_NAMES)} names")
+    manifest = {
         "title": "Fortnite Player Baseline (COCO person)",
         "description": "YOLOv8n COCO pretrained person-class baseline. Detects people in Fortnite frames but is not fine-tuned on Fortnite screenshots. Run the Fortnite training workflow to replace it with a dataset-specific model.",
         "author": "AimBuddy model workflow; Ultralytics YOLOv8n COCO checkpoint",
