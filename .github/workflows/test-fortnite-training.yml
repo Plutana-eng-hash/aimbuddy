@@ -29,6 +29,6 @@ jobs:
       - name: Install lightweight test dependencies
         run: python -m pip install pyyaml
       - name: Compile training scripts
-        run: python -m py_compile training/src/prepare_fortnite_dataset.py training/src/train_fortnite.py training/src/export_to_litert.py
+        run: python -m py_compile training/src/prepare_fortnite_dataset.py training/src/train_fortnite.py training/src/export_to_tflite_legacy.py
       - name: Run Fortnite pipeline tests
         run: python -m unittest discover -s training/tests -p "test_fortnite_training.py" -v
