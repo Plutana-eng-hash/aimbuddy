@@ -215,11 +215,11 @@ android {
     }
 
     // Source sets for assets
+    androidResources { noCompress += ['task'] }
+
     sourceSets {
         main {
             assets.srcDirs = ['src/main/assets']
-            // Keep MediaPipe task bundles directly memory-mappable from APK assets.
-            noCompress += ['task']
             jniLibs.srcDir new File(liteRtDir, 'jni')
         }
     }
