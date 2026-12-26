@@ -65,11 +65,19 @@ def split_path(config: dict, yaml_path: Path, key: str, archive_root: Path) -> P
     base = Path(config.get("path", "."))
     if not base.is_absolute():
         base = (yaml_path.parent / base).resolve()
-    candidate = Path(value)
-    if not candidate.is_absolute():
-        candidate = (base / candidate).resolve()
-    if not candidate.is_dir():
-        raise ValueError(f"Dataset {key} directory does not exist: {candidate}")
+    raw_candidate = Path(value)
+    candidates = [raw_candidate] if raw_candidate.is_absolute() else [base / raw_candidate, yaml_path.parent / raw_candidate]
+    # Roboflow exports sometimes retain a leading ../ in data.yaml even though the ZIP root
+    # already contains train/valid/test. Try the same relative path with leading ../ removed.
+    if not raw_candidate.is_absolute():
+        parts = list(raw_candidate.parts)
+        while parts and parts[0] == "..":
+            parts.pop(0)
+        if parts:
+            candidates.append(archive_root / Path(*parts))
+    candidate = next((item.resolve() for item in candidates if item.resolve().is_dir()), None)
+    if candidate is None:
+        raise ValueError(f"Dataset {key} directory does not exist: {value}")
     try:
         candidate.relative_to(archive_root.resolve())
     except ValueError:
