@@ -60,6 +60,8 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Imported files that the detector could not read as a model. */
@@ -187,6 +189,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refreshModels()
+        // Install the pinned Qualcomm detector shipped by the release workflow. This runs off the UI
+        // thread and keeps an existing user-selected model active.
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { installBundledFortniteModel() }
+                .onFailure { Log.w(TAG, "The bundled Fortnite baseline could not be installed: ${it.message}") }
+            withContext(Dispatchers.Main) { refreshModels() }
+        }
         // Loading the native library takes a moment, so it is not done while the first screen is drawn.
         settingsLoaded = viewModelScope.launch(Dispatchers.Default) {
             NativeBridge.loadSettings(File(application.filesDir, SETTINGS_FILE).path)
@@ -409,6 +418,82 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         migrateLegacyModel()
         _models.update {
             it.copy(installed = catalog.getInstalledModels(), activeId = catalog.getActiveModel()?.id)
+        }
+    }
+
+    /**
+     * Copies the pinned Qualcomm YOLOv8 model from APK assets into private storage, validates its
+     * bytes, and asks the isolated LiteRT model-check process to load it before exposing it in the catalog.
+     * The GitHub Actions release workflow downloads the binary; local builds without that asset
+     * simply keep working without the bundled model.
+     */
+    private suspend fun installBundledFortniteModel() {
+        val id = "qualcomm-yolov8-fortnite"
+        val version = 1
+        val modelName = "$id.tflite"
+        val expectedBytes = 13_384_304L
+        val expectedSha256 = "2a2106a011f194a1cba133cba7dbdba68cd48201c7b9aab6dd289e8034906e7b"
+        val alreadyInstalled = catalog.getInstalledModels().firstOrNull { it.id == id }
+        if (alreadyInstalled != null && alreadyInstalled.files is ModelFiles.Tflite &&
+            File(alreadyInstalled.files.modelPath).length() == expectedBytes) {
+            preferences.edit().putInt(KEY_BUNDLED_FORTNITE_VERSION, version).apply()
+            return
+        }
+        if (preferences.getInt(KEY_BUNDLED_FORTNITE_VERSION, 0) >= version) return
+
+        val parent = File(context.filesDir, "models")
+        val target = File(parent, id)
+        val staging = File(parent, "$id.download")
+        staging.deleteRecursively()
+        if (!staging.mkdirs()) throw IOException("Could not create the bundled model staging folder")
+
+        try {
+            val stagedModel = File(staging, modelName)
+            context.assets.open("models/$modelName").use { input ->
+                stagedModel.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (stagedModel.length() != expectedBytes) {
+                throw IOException("The bundled model is ${stagedModel.length()} bytes; expected $expectedBytes")
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            stagedModel.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
+                throw IOException("The bundled Qualcomm model failed its SHA-256 check")
+            }
+            context.assets.open("models/qualcomm-yolov8-fortnite.json").use { input ->
+                File(staging, "model.json").outputStream().use { output -> input.copyTo(output) }
+            }
+
+            val stagedFiles = ModelFiles.Tflite(stagedModel.absolutePath)
+            val detectedSize = ModelCheck.readInputSize(context, stagedFiles, 640)
+            if (detectedSize != 640) {
+                throw IOException("LiteRT could not validate the Qualcomm detector (input size: $detectedSize)")
+            }
+
+            swapIn(staging, target)
+            val installedFile = File(target, modelName)
+            val installed = InstalledModel(
+                id = id,
+                title = "Qualcomm YOLOv8 · Fortnite Player Baseline",
+                description = "640 px person detection baseline for Fortnite gameplay; not fine-tuned on Fortnite.",
+                source = ModelSource.BUNDLED,
+                files = ModelFiles.Tflite(installedFile.absolutePath),
+                totalSizeBytes = installedFile.length(),
+                version = version,
+            )
+            catalog.addOrUpdateModel(installed, makeActive = catalog.getActiveModel() == null)
+            preferences.edit().putInt(KEY_BUNDLED_FORTNITE_VERSION, version).apply()
+            Log.i(TAG, "Bundled Qualcomm YOLOv8 Fortnite baseline installed and validated")
+        } finally {
+            staging.deleteRecursively()
         }
     }
 
@@ -710,6 +795,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_ACCENT = "accent"
         const val KEY_AUTO_UPDATE_CHECK = "auto_update_check"
+        const val KEY_BUNDLED_FORTNITE_VERSION = "bundled_fortnite_model_version"
         const val KEY_LEGACY_PARAM = "model_param_path"
         const val KEY_LEGACY_BIN = "model_bin_path"
         const val SETTINGS_FILE = "settings.cfg"
