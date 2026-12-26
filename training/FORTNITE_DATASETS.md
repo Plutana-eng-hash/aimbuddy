@@ -39,7 +39,7 @@ These appear in Roboflow's Fortnite search results, but the inspected pages did 
 - Prefer screenshots from gameplay you personally recorded and are entitled to use. Keep the source recording and a record of its origin.
 - Roboflow dataset pages can be exported to YOLO detection format. Use the page's Download Dataset / Export Version action. The ZIP must contain `data.yaml` and separate `train`, `valid/val`, and `test` images and labels.
 - Do not scrape YouTube/Twitch, Fortnite websites, social media or image-search results without permission and a clear license.
-- Epic's Fan Content Policy limits its permission to personal, non-commercial fan content and requires a disclaimer. Epic's Terms also discuss machine-learning training input and distinguish systems that solely classify visual input. Read the current policies and get legal advice if use is commercial or unclear.
+- Epic's Fan Content Policy limits its permission to personal, non-commercial fan content and requires a disclaimer; it also restricts links to sites promoting cheats or hacks. Because an aiming-assistance app may be treated differently from ordinary fan content, do not assume the fan-content permission covers public distribution. Epic's Terms separately discuss machine-learning training input and exclude programs that solely generate tags to classify visual input, but whether a complete detector-plus-control app falls within that exception is not settled here. Read the current policies and get legal advice if use or distribution is unclear.
 - Dataset license labels only cover material the contributor actually had rights to license. They do not supersede third-party copyright or trademark rights.
 
 Policies and references:
