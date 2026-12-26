@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
-BODY_WORDS = ("player", "person", "people", "human", "enemy", "opponent", "character", "target", "body", "bot", "npc")
+BODY_WORDS = ("player", "person", "people", "human", "enemy", "opponent", "character", "target", "body", "bot", "npc", "skin")
 HEAD_WORDS = ("head", "helmet")
 IGNORE_WORDS = ("team", "teammate", "friendly", "friend", "ally", "own", "self", "loot", "weapon", "chest", "vehicle", "supply")
 
@@ -32,7 +32,7 @@ def class_roles(names: list[str]) -> list[str]:
             roles.append("head")
         elif any(word in normalized for word in IGNORE_WORDS):
             roles.append("ignore")
-        elif any(word in normalized for word in BODY_WORDS) or len(names) == 1:
+        elif any(word in normalized for word in BODY_WORDS):
             roles.append("body")
         else:
             roles.append("ignore")
