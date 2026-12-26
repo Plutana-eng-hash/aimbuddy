@@ -71,6 +71,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".imagelab.ImageLabActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified" />
+
         <!-- Runs the assist: capture, detection, the overlay and the touch helper. -->
         <service
             android:name=".AssistService"
