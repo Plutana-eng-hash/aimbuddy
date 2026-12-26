@@ -165,6 +165,10 @@ jobs:
           assert manifest["sha256"] == digest
           assert isinstance(manifest["endToEnd"], bool)
           assert "body" in manifest["roles"]
+          assert len(manifest["roles"]) == len(manifest["classNames"])
+          assert manifest["inputSize"] in (320, 416, 512, 640)
+          if manifest.get("classCount") is not None:
+              assert manifest["classCount"] == len(manifest["classNames"])
           print(f"Verified {model.stat().st_size:,} bytes; SHA-256 {digest}")
           print("Selected precision:", manifest["selectedPrecision"])
           print("Held-out test metrics:", manifest["testMetrics"])
