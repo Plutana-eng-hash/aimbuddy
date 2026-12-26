@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fine-tune a compact YOLO26 detector on a licensed, annotated Fortnite dataset."""
+"""Fine-tune a compact YOLOv8n detector on a licensed, annotated Fortnite dataset."""
 
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ def validate_dataset(data_yaml: Path) -> tuple[dict, list[str], list[str]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
-    parser.add_argument("--model", default="yolo26n.pt")
+    parser.add_argument("--model", default="yolov8n.pt")
     parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--batch", type=int, default=4)
