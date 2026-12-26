@@ -11,9 +11,9 @@ from pathlib import Path
 import yaml
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
-BODY_WORDS = ("player", "enemy", "opponent", "character", "target", "object")
+BODY_WORDS = ("player", "person", "people", "human", "enemy", "opponent", "character", "target", "object", "body", "bot")
 HEAD_WORDS = ("head", "helmet")
-IGNORE_WORDS = ("team", "teammate", "friendly", "own", "self", "loot", "weapon", "chest", "vehicle", "supply")
+IGNORE_WORDS = ("team", "teammate", "friendly", "friend", "ally", "own", "self", "loot", "weapon", "chest", "vehicle", "supply")
 
 
 def class_names(raw) -> list[str]:
