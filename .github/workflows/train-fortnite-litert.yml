@@ -25,7 +25,7 @@ on:
         options: ["512", "640", "768"]
         default: "640"
       runtime_size:
-        description: On-phone LiteRT input size (smaller is faster; larger can help distant players)
+        description: On-phone TFLite input size (smaller is faster; larger can help distant players)
         required: true
         type: choice
         options: ["320", "416", "512"]
@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   train-export:
-    name: Fine-tune, export and validate LiteRT
+    name: Fine-tune, export and validate legacy TFLite
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -53,7 +53,7 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install CPU training and LiteRT export dependencies
+      - name: Install CPU training and legacy TFLite conversion dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install torch==2.9.0 torchvision==0.24.0 --index-url https://download.pytorch.org/whl/cpu
@@ -103,7 +103,7 @@ jobs:
 
       - name: Export legacy-compatible TFLite, compare precision and validate on held-out test images
         run: |
-          python training/src/export_to_litert.py \
+          python training/src/export_to_tflite_legacy.py \
             --weights training/outputs/fortnite/best.pt \
             --data training/dataset/data.yaml \
             --roles training/outputs/fortnite/class_roles.json \
@@ -145,7 +145,7 @@ jobs:
       - name: Upload validated model for the APK workflow
         uses: actions/upload-artifact@v4
         with:
-          name: aimbuddy-fortnite-litert
+          name: aimbuddy-fortnite-tflite
           path: |
             training/outputs/fortnite-release/fortnite-player.tflite
             training/outputs/fortnite-release/fortnite-player.json
