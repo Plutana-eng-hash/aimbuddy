@@ -63,13 +63,13 @@ The training script preserves all dataset classes and creates the role list in t
 
 ## Train and export from GitHub Actions
 
-Run **Actions → Train Fortnite LiteRT model → Run workflow**.
+Run **Actions → Train Fortnite TFLite model → Run workflow**.
 
 1. Paste an HTTPS ZIP download URL for the YOLO dataset export, or add a repository Actions secret named `FORTNITE_DATASET_URL` (recommended for private Roboflow URLs containing an API key).
 2. Confirm you reviewed the license and have rights to use the images and labels.
 3. Choose training epochs, training size and phone runtime size.
 4. The workflow safely extracts the archive (2 GiB download / 8 GiB expanded limits), validates all three splits and labels, and fine-tunes YOLO26n.
-5. It exports FP32, weight-only INT8 (W8A32), and calibrated INT8 LiteRT variants.
+5. It exports FP32, weight-only INT8 (W8A32), and calibrated INT8 legacy-compatible TFLite variants.
 6. Each model is checked with the LiteRT interpreter for the exact input/output shapes and a real image inference, then evaluated on the held-out test split.
 7. The smallest model within 0.015 mAP50–95 of the FP32 baseline is selected. The validated model artifact triggers the signed APK workflow, which packages the TFLite file and manifest into the APK.
 8. The app verifies the file size and SHA-256, then runs its isolated native LiteRT check before installing the bundled model. Existing model selection is preserved.
@@ -84,7 +84,7 @@ The project uses Ultralytics' current `format="litert"` export, not the deprecat
 |---|---|---|---|---|
 | FP32 | Full precision | None | FP32 NCHW input; FP32 raw detection output | Accuracy reference; usually largest |
 | W8A32 | INT8 weights, FP32 activations | None | FP32 NCHW input; FP32 raw detection output | Smaller weights with less accuracy risk |
-| INT8 | INT8 weights and activations | Held-out validation images | FP32 graph input/output in current LiteRT export | Potentially smaller/faster; validate accuracy carefully |
+| INT8 | INT8 weights and activations | Held-out validation images | FP32 graph input/output in current legacy TFLite export | Potentially smaller/faster; validate accuracy carefully |
 
 The export is pinned to Ultralytics 8.4.215 in the workflow because the current LiteRT API and tensor layout differ from older `format="tflite"` exports. The Android runtime reads tensor dimensions rather than assuming tensor names.
 
