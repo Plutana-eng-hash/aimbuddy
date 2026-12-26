@@ -56,7 +56,7 @@ def safe_extract(archive: Path, destination: Path) -> None:
         zipped.extractall(destination)
 
 
-def split_path(config: dict, yaml_path: Path, key: str) -> Path:
+def split_path(config: dict, yaml_path: Path, key: str, archive_root: Path) -> Path:
     value = config.get(key)
     if not value and key == "val":
         value = config.get("valid")
@@ -71,7 +71,7 @@ def split_path(config: dict, yaml_path: Path, key: str) -> Path:
     if not candidate.is_dir():
         raise ValueError(f"Dataset {key} directory does not exist: {candidate}")
     try:
-        candidate.relative_to(yaml_path.parent.resolve())
+        candidate.relative_to(archive_root.resolve())
     except ValueError:
         raise ValueError(f"Dataset {key} directory must be inside the dataset archive: {candidate}")
     images = [p for p in candidate.rglob("*") if p.suffix.lower() in IMAGE_EXTENSIONS]
@@ -100,14 +100,14 @@ def prepare(url: str, destination: Path) -> Path:
         config = yaml.safe_load(source_yaml.read_text(encoding="utf-8")) or {}
         if not isinstance(config, dict) or not config.get("names"):
             raise ValueError("data.yaml must define class names.")
-        split_dirs = {key: split_path(config, source_yaml, key) for key in ("train", "val", "test")}
-        source_root = source_yaml.parent.resolve()
+        archive_root = extracted.resolve()
+        split_dirs = {key: split_path(config, source_yaml, key, archive_root) for key in ("train", "val", "test")}
         shutil.rmtree(destination, ignore_errors=True)
-        shutil.copytree(source_root, destination)
+        shutil.copytree(archive_root, destination)
         normalized = dict(config)
         normalized["path"] = "."
         for key, source_dir in split_dirs.items():
-            normalized[key] = source_dir.relative_to(source_root).as_posix()
+            normalized[key] = source_dir.relative_to(archive_root).as_posix()
         target_yaml = destination / "data.yaml"
         target_yaml.write_text(yaml.safe_dump(normalized, sort_keys=False), encoding="utf-8")
         counts = {
