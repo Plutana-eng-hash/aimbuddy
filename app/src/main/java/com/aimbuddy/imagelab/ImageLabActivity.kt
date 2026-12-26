@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.Canvas
@@ -28,6 +29,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -153,6 +155,16 @@ private fun ImageLabScreen(
     var opacity by remember { mutableStateOf(0.42f) }
     var fullscreen by remember { mutableStateOf(false) }
     var showOriginal by remember { mutableStateOf(false) }
+    val pixelMask = remember(mask) { mask?.render(ImageSegmenterEngine.Kind.PIXELS, 1f) }
+    val fillMask = remember(mask, opacity) { mask?.render(ImageSegmenterEngine.Kind.FILL, opacity) }
+    val outlineMask = remember(mask) { mask?.render(ImageSegmenterEngine.Kind.OUTLINE, 1f) }
+    DisposableEffect(pixelMask, fillMask, outlineMask) {
+        onDispose {
+            pixelMask?.recycle()
+            fillMask?.recycle()
+            outlineMask?.recycle()
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFF080B10)).padding(16.dp),
@@ -202,9 +214,9 @@ private fun ImageLabScreen(
                     val dst = IntSize(drawWidth.toInt().coerceAtLeast(1), drawHeight.toInt().coerceAtLeast(1))
                     drawImage(source.asImageBitmap(), dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()), dstSize = dst)
                     if (!showOriginal && mask != null) {
-                        if (pixels) drawMask(mask, ImageSegmenterEngine.Kind.PIXELS, 1f, left, top, drawWidth, drawHeight)
-                        if (fill) drawMask(mask, ImageSegmenterEngine.Kind.FILL, opacity, left, top, drawWidth, drawHeight)
-                        if (outline) drawMask(mask, ImageSegmenterEngine.Kind.OUTLINE, 1f, left, top, drawWidth, drawHeight)
+                        if (pixels) pixelMask?.let { drawMask(it, left, top, drawWidth, drawHeight) }
+                        if (fill) fillMask?.let { drawMask(it, left, top, drawWidth, drawHeight) }
+                        if (outline) outlineMask?.let { drawMask(it, left, top, drawWidth, drawHeight) }
                     }
                 }
             }
@@ -231,19 +243,15 @@ private fun ImageLabScreen(
 }
 
 private fun DrawScope.drawMask(
-    mask: ImageSegmenterEngine.MaskData,
-    kind: ImageSegmenterEngine.Kind,
-    opacity: Float,
+    bitmap: Bitmap,
     left: Float,
     top: Float,
     width: Float,
     height: Float,
 ) {
-    val bitmap = mask.render(kind, opacity)
     drawImage(
         bitmap.asImageBitmap(),
         dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
         dstSize = IntSize(width.toInt().coerceAtLeast(1), height.toInt().coerceAtLeast(1)),
     )
-    bitmap.recycle()
 }
