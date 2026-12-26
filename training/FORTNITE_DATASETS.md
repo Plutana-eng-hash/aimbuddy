@@ -86,7 +86,7 @@ Run **Actions → Train Fortnite TFLite model → Run workflow**.
 3. Choose 30, 60 or 100 epochs; a 10%, 25%, 50% or 100% training fraction; training size 512, 640 or 768; and phone runtime size 320, 416 or 512. The default is 30 epochs at 25% of the training split to keep large 10k–66k image sets practical on CPU.
 4. The workflow safely extracts the ZIP (2 GiB download and 8 GiB expanded limits), checks the splits, YOLO labels and minimum positive player-box counts (30 train, 5 validation, 5 test), and fine-tunes YOLO26n.
 5. It exports FP32 and INT8-weight / FP32-activation TFLite files using Ultralytics 8.4.82's legacy converter.
-6. TensorFlow Lite checks the exact NHWC input and end-to-end output shapes, runs a real test image, and evaluates each candidate on the held-out test split.
+6. The LiteRT 1.4.0 Python interpreter (close to the app's Android 1.4.2 runtime) checks the exact NHWC input and end-to-end output shapes, runs a real test image, and evaluates each candidate on the held-out test split.
 7. The smallest candidate within 0.015 mAP50–95 of FP32 is uploaded as `fortnite-player.tflite` with a SHA-256 manifest.
 8. A successful training run automatically triggers the signed APK workflow. The APK bundles the model; first launch verifies its size/hash and invokes the app's native LiteRT 1.4.2 checker before installation.
 
