@@ -86,7 +86,7 @@ def split_path(config: dict, yaml_path: Path, key: str, archive_root: Path) -> P
             candidate = resolved
             break
     if candidate is None:
-        raise ValueError(f"Dataset {key} directory does not exist inside the archive: {value}")
+        raise ValueError(f"Dataset {key} directory does not exist or is outside the dataset archive: {value}")
     images = [p for p in candidate.rglob("*") if p.suffix.lower() in IMAGE_EXTENSIONS]
     if not images:
         raise ValueError(f"Dataset {key} split contains no supported images: {candidate}")
