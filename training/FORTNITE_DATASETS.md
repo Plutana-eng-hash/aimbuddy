@@ -70,9 +70,9 @@ Use tight boxes around visible player bodies. Do not label a skin, weapon, backp
 
 | Class-name examples | AimBuddy role | Meaning |
 |---|---|---|
-| `enemy_player`, `player`, `players`, `enemy`, `opponent` | `body` | Main player box |
+| `enemy_player`, `player`, `players`, `person`, `people`, `human`, `enemy`, `opponent`, `body`, `bot` | `body` | Main player box |
 | `enemy_head`, `head`, `helmet` | `head` | Optional head box |
-| `teammate`, `team`, `friendly`, `own_character`, `self` | `ignore` | Context not to target |
+| `teammate`, `team`, `friendly`, `friend`, `ally`, `own_character`, `self` | `ignore` | Context not to target |
 | `loot`, `weapon`, `chest`, `vehicle`, `supply` | `ignore` | Non-player object |
 
 The training script preserves class order and writes the matching AimBuddy roles. Unknown classes are ignored. At least one body class is required. A one-class player dataset detects all visible players; it cannot infer enemy versus teammate when the screenshot contains no visual cue distinguishing them.
