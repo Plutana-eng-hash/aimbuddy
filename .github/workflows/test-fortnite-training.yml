@@ -6,6 +6,8 @@ on:
     paths:
       - "training/src/prepare_fortnite_dataset.py"
       - "training/src/train_fortnite.py"
+      - "training/src/export_to_tflite_legacy.py"
+      - "training/requirements-tflite-legacy.txt"
       - "training/tests/test_fortnite_training.py"
       - ".github/workflows/test-fortnite-training.yml"
   pull_request:
