@@ -3,16 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AimBuddy</title>
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="AimBuddy — an Android aim-assistance and on-device vision research project.">
+  <title>AimBuddy — Android Vision Toolkit</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-  <main>
-    <h1 class="status" id="status-text">Coming Soon</h1>
-  </main>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="AimBuddy home"><span class="brand-mark">A</span><span>AIMBUDDY</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#features">Overview</a>
+        <a href="#models">Models</a>
+        <a href="https://github.com/Plutana-eng-hash/aimbuddy" target="_blank" rel="noreferrer">GitHub ↗</a>
+      </nav>
+      <span class="status-pill"><i></i> PROJECT HUB</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span class="eyebrow-line"></span> ANDROID · ON-DEVICE VISION</div>
+        <h1>See the game<br><span>more clearly.</span></h1>
+        <p class="hero-copy">AimBuddy is an Android vision and aiming-assistance project focused on configurable detection, model experimentation, and on-device inference.</p>
+        <div class="hero-actions">
+          <a class="button button-light" href="https://github.com/Plutana-eng-hash/aimbuddy/releases" target="_blank" rel="noreferrer">View releases <span>↗</span></a>
+          <a class="button button-outline" href="https://github.com/Plutana-eng-hash/aimbuddy" target="_blank" rel="noreferrer">Explore source</a>
+        </div>
+        <div class="hero-meta"><span>01 / ANDROID APP</span><span>02 / MODEL PIPELINE</span><span>03 / OPEN DEVELOPMENT</span></div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="scan-grid"></div><div class="scan-ring ring-one"></div><div class="scan-ring ring-two"></div>
+          <div class="target target-a"></div><div class="target target-b"></div>
+          <div class="crosshair"><b></b><i></i></div>
+          <div class="art-label label-top">VISION SYSTEM <strong>ACTIVE</strong></div>
+          <div class="art-label label-bottom">LOCAL INFERENCE <strong>ON-DEVICE</strong></div>
+          <div class="art-coordinate">X: 0416<br>Y: 0416</div>
+        </div>
+      </section>
+
+      <section class="feature-section" id="features">
+        <div class="section-heading"><div><div class="eyebrow">BUILT FOR EXPERIMENTATION</div><h2>One toolkit. Three parts.</h2></div><p>Explore the app, inspect model builds, and follow development from one place.</p></div>
+        <div class="feature-grid">
+          <article class="feature-card"><span class="card-number">01</span><div class="card-icon">◉</div><h3>Android app</h3><p>On-device detection tools with configurable model selection and overlay-based visualization.</p><a href="https://github.com/Plutana-eng-hash/aimbuddy/releases" target="_blank" rel="noreferrer">Release downloads ↗</a></article>
+          <article class="feature-card"><span class="card-number">02</span><div class="card-icon">⌁</div><h3>Model pipeline</h3><p>Training and conversion workflows for exporting and validating TensorFlow Lite models.</p><a href="https://github.com/Plutana-eng-hash/aimbuddy/tree/master/training" target="_blank" rel="noreferrer">Training source ↗</a></article>
+          <article class="feature-card"><span class="card-number">03</span><div class="card-icon">⌘</div><h3>Open development</h3><p>Browse source code, changes, issues, and automated build results in the repository.</p><a href="https://github.com/Plutana-eng-hash/aimbuddy/actions" target="_blank" rel="noreferrer">Build status ↗</a></article>
+        </div>
+      </section>
+
+      <section class="models-section" id="models">
+        <div class="model-copy"><div class="eyebrow">MODEL WORKBENCH</div><h2>From model to mobile.</h2><p>The repository includes a workflow for validating and exporting a TFLite model, then making it available to the Android build. The baseline detector is a general COCO person model; game-specific performance requires a suitable, rights-cleared training dataset.</p><a class="text-link" href="https://github.com/Plutana-eng-hash/aimbuddy/blob/master/docs/FORTNITE_MODEL.md" target="_blank" rel="noreferrer">Read model documentation ↗</a></div>
+        <div class="model-panel"><div class="panel-top"><span>MODEL PIPELINE</span><span class="panel-dot"></span></div><div class="pipeline-step"><b>01</b><span>Training checkpoint</span><em>YOLO</em></div><div class="pipeline-arrow">↓</div><div class="pipeline-step"><b>02</b><span>TFLite export</span><em>416 × 416</em></div><div class="pipeline-arrow">↓</div><div class="pipeline-step"><b>03</b><span>Android asset</span><em>.TFLITE</em></div><div class="panel-foot">AUTOMATED BUILD PIPELINE</div></div>
+      </section>
+
+      <section class="cta">
+        <div><div class="eyebrow">FOLLOW THE PROJECT</div><h2>Development happens in the open.</h2><p>Get the latest release or follow the build and training workflows.</p></div>
+        <div class="cta-actions"><a class="button button-light" href="https://github.com/Plutana-eng-hash/aimbuddy/releases" target="_blank" rel="noreferrer">Get releases ↗</a><a class="button button-outline" href="https://github.com/Plutana-eng-hash/aimbuddy/actions" target="_blank" rel="noreferrer">View workflows ↗</a></div>
+      </section>
+    </main>
+    <footer><a class="brand" href="./"><span class="brand-mark">A</span><span>AIMBUDDY</span></a><span>ANDROID VISION TOOLKIT</span><span>© <span id="year">2026</span> PLUTANA</span></footer>
+  </div>
   <script src="assets/js/app.js" defer></script>
 </body>
 </html>
