@@ -1,9 +1,0 @@
-{
-  "title": "Qualcomm YOLOv8 Fortnite Player Baseline",
-  "description": "General COCO person detection used as a Fortnite gameplay baseline. This model is not fine-tuned on Fortnite.",
-  "author": "Qualcomm AI Hub / AimBuddy integration",
-  "version": 1,
-  "roles": ["body"],
-  "inputSize": 640,
-  "endToEnd": false
-}
