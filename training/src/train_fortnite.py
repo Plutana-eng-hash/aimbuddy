@@ -53,6 +53,7 @@ def validate_dataset(data_yaml: Path) -> tuple[dict, list[str], list[str]]:
         base = (data_yaml.parent / base).resolve()
     errors = []
     counts = {}
+    body_box_counts = {}
     for split in ("train", "val", "test"):
         value = config.get(split)
         if not value:
@@ -69,6 +70,7 @@ def validate_dataset(data_yaml: Path) -> tuple[dict, list[str], list[str]]:
         if not images:
             errors.append(f"The {split} split contains no images")
         label_dir = image_dir.parent / "labels"
+        body_boxes = 0
         for image_path in images:
             label = label_dir / f"{image_path.stem}.txt"
             if not label.exists():
@@ -88,17 +90,25 @@ def validate_dataset(data_yaml: Path) -> tuple[dict, list[str], list[str]]:
                     continue
                 if class_id < 0 or class_id >= len(names):
                     errors.append(f"{split}/{label.name}:{line_no}: class id {class_id} outside 0..{len(names)-1}")
+                else:
+                    if roles[class_id] == "body":
+                        body_boxes += 1
                 if (not all(0.0 <= value <= 1.0 for value in values) or values[2] <= 0 or values[3] <= 0
                         or values[0] - values[2] / 2 < 0 or values[0] + values[2] / 2 > 1
                         or values[1] - values[3] / 2 < 0 or values[1] + values[3] / 2 > 1):
                     errors.append(f"{split}/{label.name}:{line_no}: invalid normalized box or box outside image bounds")
+        body_box_counts[split] = body_boxes
     if counts.get("train", 0) < 30:
         errors.append("At least 30 training images are required for a meaningful fine-tuning run.")
     if counts.get("val", 0) < 10 or counts.get("test", 0) < 10:
         errors.append("Use at least 10 separate validation and 10 test images.")
+    if body_box_counts.get("train", 0) < 30:
+        errors.append("At least 30 labelled body/player boxes are required in the training split.")
+    if body_box_counts.get("val", 0) < 5 or body_box_counts.get("test", 0) < 5:
+        errors.append("Validation and test splits must each contain at least 5 labelled body/player boxes.")
     if errors:
         raise ValueError("Dataset validation failed:\n- " + "\n- ".join(errors[:40]))
-    print(f"Dataset validated: {counts}; classes={names}; AimBuddy roles={roles}")
+    print(f"Dataset validated: images={counts}; body_boxes={body_box_counts}; classes={names}; AimBuddy roles={roles}")
     return config, names, roles
 
 
