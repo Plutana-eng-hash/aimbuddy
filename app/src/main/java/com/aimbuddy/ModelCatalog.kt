@@ -11,7 +11,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Where a model on the phone came from. */
 enum class ModelSource {
     LOCAL,
-    STORE
+    STORE,
+    BUNDLED
 }
 
 /** A model on the phone. [version] is the store's version number; 0 for a model the player imported. */
@@ -179,7 +180,7 @@ class ModelCatalog internal constructor(private val modelsDir: File, private val
                     id = obj.optString("id"),
                     title = obj.optString("title"),
                     description = obj.optString("description"),
-                    source = if (obj.optString("source") == ModelSource.STORE.name) ModelSource.STORE else ModelSource.LOCAL,
+                    source = runCatching { ModelSource.valueOf(obj.optString("source")) }.getOrDefault(ModelSource.LOCAL),
                     files = files,
                     totalSizeBytes = obj.optLong("totalSizeBytes", 0L),
                     version = obj.optInt("version", 0),
