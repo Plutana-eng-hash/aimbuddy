@@ -31,7 +31,7 @@
     <string name="touch_test_stop_first">Stop the assist first: it is using the touchscreen.</string>
     <string name="touch_test_wait">The touch test is still running. Try again in a moment.</string>
     <string name="touch_reach_with">Reach the touchscreen with</string>
-    <string name="touch_route_footer">To move your aim, AimBuddy adds a second finger to the touchscreen. That needs Shizuku or root. Without either it only outlines people. Automatic tries Shizuku first, then root. The choice is used when you press Start.</string>
+    <string name="touch_route_footer">To move your aim, AimBuddy adds an independent second finger while preserving your own touches. That needs Shizuku or root. Android Accessibility gestures cannot do this: they take over or cancel active gestures, so they cannot replace this touch route. Without Shizuku or root, AimBuddy only outlines people. Automatic tries Shizuku first, then root. The choice is used when you press Start.</string>
     <string name="touch_phone_group">On this phone</string>
     <string name="touch_phone_footer">Root is asked for when you press Start or Test, so it shows as not asked until then.</string>
     <string name="touch_shizuku_ready">Ready</string>
