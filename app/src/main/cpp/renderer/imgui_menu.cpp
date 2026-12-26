@@ -185,14 +185,14 @@ void applyTheme() {
     style = ImGuiStyle();
     ImGui::StyleColorsDark(&style);
 
-    const ImVec4 background = rgb(0x09090C, 0.985f);
-    const ImVec4 surface = rgb(0x14121A);
-    const ImVec4 raised = rgb(0x211B2B);
-    const ImVec4 raisedHover = rgb(0x30233F);
-    const ImVec4 accent = rgb(0xB477FF);
-    const ImVec4 accentSoft = rgb(0xB477FF, 0.30f);
-    const ImVec4 text = rgb(0xF3EFF8);
-    const ImVec4 textDim = rgb(0xA49AAF);
+    const ImVec4 background = rgb(0x0F1218, 0.98f);
+    const ImVec4 surface = rgb(0x171C24);
+    const ImVec4 raised = rgb(0x222935);
+    const ImVec4 raisedHover = rgb(0x2B3444);
+    const ImVec4 accent = rgb(0x6EA8FF);
+    const ImVec4 accentSoft = rgb(0x6EA8FF, 0.28f);
+    const ImVec4 text = rgb(0xE6EAF0);
+    const ImVec4 textDim = rgb(0x8B95A5);
     const ImVec4 hairline = rgb(0xFFFFFF, 0.08f);
     const ImVec4 clear = rgb(0x000000, 0.0f);
 
@@ -1343,13 +1343,6 @@ bool drawMenu(Settings& settings, int bodyCount) {
         g_menuRect[1] = position.y;
         g_menuRect[2] = position.x + g_menuSize.x;
         g_menuRect[3] = position.y + g_menuSize.y;
-
-        ImGui::TextDisabled("QUICK CONTROLS");
-        changed |= ImGui::Checkbox("Aim assist", &settings.assistEnabled);
-        ImGui::SameLine();
-        changed |= ImGui::Checkbox("Target labels", &settings.showLabels);
-        changed |= ImGui::Checkbox("Performance HUD", &settings.showPerformance);
-        ImGui::Separator();
 
         if (ImGui::BeginTabBar("##MenuTabs", ImGuiTabBarFlags_FittingPolicyResizeDown)) {
             if (ImGui::BeginTabItem(T(Key::TabVisuals))) {
