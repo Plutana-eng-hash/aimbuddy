@@ -17,7 +17,13 @@ on:
         required: true
         type: choice
         options: ["30", "60", "100"]
-        default: "60"
+        default: "30"
+      training_fraction:
+        description: Fraction of training images to use (reduce this for very large public datasets)
+        required: true
+        type: choice
+        options: ["0.10", "0.25", "0.50", "1.00"]
+        default: "0.25"
       training_size:
         description: Training image size
         required: true
@@ -98,6 +104,7 @@ jobs:
             --model yolo26n.pt \
             --epochs "${{ inputs.epochs }}" \
             --imgsz "${{ inputs.training_size }}" \
+            --fraction "${{ inputs.training_fraction }}" \
             --batch 4 --workers 2 --device cpu \
             --output training/outputs/fortnite
 
@@ -137,6 +144,7 @@ jobs:
             echo "- Input: ${{ inputs.runtime_size }} × ${{ inputs.runtime_size }} RGB"
             echo "- Training epochs: ${{ inputs.epochs }}"
             echo "- Training size: ${{ inputs.training_size }}"
+            echo "- Training fraction: ${{ inputs.training_fraction }}"
             echo "- Selected precision: $(python -c 'import json; print(json.load(open("fortnite-player.json"))["selectedPrecision"])')"
             echo "- Model bytes: $(stat -c%s fortnite-player.tflite)"
             echo "- SHA-256: $(sha256sum fortnite-player.tflite | cut -d' ' -f1)"
