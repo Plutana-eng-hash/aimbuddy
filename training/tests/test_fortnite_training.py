@@ -61,6 +61,15 @@ class FortniteDatasetTests(unittest.TestCase):
             self.assertEqual(names, ["enemy_player", "teammate"])
             self.assertEqual(roles, ["body", "ignore"])
 
+    def test_rejects_dataset_with_no_positive_player_boxes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.make_dataset(root)
+            for label in (root / "train" / "labels").glob("*.txt"):
+                label.write_text("", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "labelled body/player boxes"):
+                validate_dataset(root / "data.yaml")
+
     def test_rejects_labels_outside_declared_class_range(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
