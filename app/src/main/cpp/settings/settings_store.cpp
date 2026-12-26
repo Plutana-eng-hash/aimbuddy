@@ -40,6 +40,7 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("showCount", s.showCount);
     visit("showPerformance", s.showPerformance);
     visit("showDetectionArea", s.showDetectionArea);
+    visit("fullScreenDetection", s.fullScreenDetection);
     visit("showAimReach", s.showAimReach);
     visit("confidence", s.confidence);
     visit("detectionZoneRadius", s.detectionZoneRadius);
