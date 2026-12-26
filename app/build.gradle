@@ -218,6 +218,8 @@ android {
     sourceSets {
         main {
             assets.srcDirs = ['src/main/assets']
+            // Keep MediaPipe task bundles directly memory-mappable from APK assets.
+            noCompress += ['task']
             jniLibs.srcDir new File(liteRtDir, 'jni')
         }
     }
@@ -287,6 +289,9 @@ gradle.taskGraph.whenReady { graph ->
 }
 
 dependencies {
+    // MediaPipe Interactive Segmenter for offline still-image cutouts in Image Lab.
+    implementation 'com.google.mediapipe:tasks-vision:1.4.0'
+
     // AndroidX core
     implementation 'androidx.core:core-ktx:1.15.0'
     implementation 'androidx.appcompat:appcompat:1.7.0'
@@ -319,3 +324,6 @@ dependencies {
     liteRt "com.google.ai.edge.litert:litert:${liteRtVersion}@aar"
     liteRt "com.google.ai.edge.litert:litert-gpu:${liteRtVersion}@aar"
 }
+
+// Independent still-image segmentation workspace. The model is pinned and SHA-256 verified.
+apply from: 'image-lab-model.gradle'
