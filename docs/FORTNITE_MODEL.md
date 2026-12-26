@@ -1,6 +1,6 @@
 # Fortnite player detection for AimBuddy
 
-AimBuddy now has a training-to-APK pipeline for a Fortnite-specific YOLO26 player detector. It builds from a dataset supplied to GitHub Actions; the model is not described as Fortnite-trained until that training workflow actually completes.
+AimBuddy now has a training-to-APK pipeline for a Fortnite-specific YOLOv8 player detector. It builds from a dataset supplied to GitHub Actions; the model is not described as Fortnite-trained until that training workflow actually completes.
 
 ## Research and image sources
 
@@ -16,7 +16,7 @@ The repo does not copy or redistribute third-party Fortnite screenshots. The wor
 
 1. Supply a YOLO-format dataset ZIP with `data.yaml` and separate train, validation and test splits.
 2. GitHub Actions safely downloads/extracts the archive and validates labels and class IDs.
-3. YOLO26n is fine-tuned at 512, 640 or 768 training resolution.
+3. YOLOv8n is fine-tuned at 512, 640 or 768 training resolution.
 4. FP32 and INT8-weight / FP32-activation TFLite candidates are exported at 320, 416 or 512 phone input size.
 5. The LiteRT 1.4.0 Python interpreter (close to the app's Android 1.4.2 runtime) checks the actual input/output tensor layout, invokes the model on a real test image and evaluates it on the held-out test split.
 6. The smallest model within 0.015 mAP50–95 of FP32 is uploaded with a manifest and SHA-256.
@@ -27,9 +27,9 @@ The repo does not copy or redistribute third-party Fortnite screenshots. The wor
 
 The current app bundles LiteRT 1.4.2 and uses the legacy Interpreter C API plus the legacy GPU delegate. Ultralytics 8.4.83 and newer changed `format="tflite"` to the new `format="litert"` converter. That format changes the input to NCHW `[1,3,S,S]`, returns raw predictions by default and requires LiteRT 2.1.4 or newer. LiteRT 2.x no longer supports the legacy Interpreter GPU delegate.
 
-To preserve the working runtime and its existing GPU path, this training workflow pins Ultralytics 8.4.82, the last release with the original ONNX → TensorFlow SavedModel → TFLite converter. The resulting YOLO26 detection model uses NHWC `[1,S,S,3]` input and end-to-end `[1,300,6]` output, matching AimBuddy's existing TFLite input writer and end-to-end decoder. The profile sets `endToEnd=true`.
+To preserve the working runtime and its existing GPU path, this training workflow pins Ultralytics 8.4.82, the last release with the original ONNX → TensorFlow SavedModel → TFLite converter. The resulting YOLOv8 detection model uses NHWC `[1,S,S,3]` input and end-to-end `[1,300,6]` output, matching AimBuddy's existing TFLite input writer and end-to-end decoder. The profile sets `endToEnd=true`.
 
-The old export's `quantize=8` option produces several files. The pipeline selects only the INT8-weight / FP32-activation `*_int8.tflite` model, and excludes the full-integer files. Ultralytics' published comparison found severe box-coordinate errors in those full-integer files for YOLO26. The quantized candidate is deployed only when its held-out mAP50–95 is within 0.015 of FP32.
+The old export's `quantize=8` option produces several files. The pipeline selects only the INT8-weight / FP32-activation `*_int8.tflite` model, and excludes the full-integer files. Ultralytics' published comparison found severe box-coordinate errors in those full-integer files for YOLOv8. The quantized candidate is deployed only when its held-out mAP50–95 is within 0.015 of FP32.
 
 ## Fortnite-specific dataset plan
 
@@ -66,3 +66,10 @@ Start at 416 as a balance between distant-player detail and mobile compute. Drop
 - [Ultralytics LiteRT export documentation](https://docs.ultralytics.com/integrations/litert)
 - [Google LiteRT Android runtime and migration](https://developers.google.com/edge/litert/migration)
 - [Qualcomm YOLOv8 model card](https://huggingface.co/qualcomm/YOLOv8-Detection)
+
+
+## Qualcomm YOLOv8 model reference
+
+The Qualcomm Hugging Face repository publishes a YOLOv8-N detector at 640×640 and labels the repository AGPL-3.0. Its README says pre-exported model assets cannot be redistributed from that repository because of licensing restrictions; therefore this project does not copy Qualcomm's pre-exported `.tflite` into the APK. A TFLite graph is also an inference artifact, not a training checkpoint: the Fortnite workflow fine-tunes the matching public YOLOv8n architecture from its upstream PyTorch checkpoint, then exports and validates a new model for AimBuddy's LiteRT 1.4.2 runtime. The default on-push artifact is explicitly marked as a generic COCO-person baseline until a licensed Fortnite dataset is supplied and the Fortnite fine-tune workflow is run.
+
+Reference: [Qualcomm YOLOv8-Detection model card](https://huggingface.co/qualcomm/YOLOv8-Detection), [Qualcomm AI Hub YOLOv8-Detection](https://aihub.qualcomm.com/compute/models/yolov8_det).
