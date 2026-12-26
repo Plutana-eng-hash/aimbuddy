@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       dataset_url:
-        description: HTTPS ZIP URL for a YOLO-format Fortnite dataset (data.yaml + train/valid/test images and labels)
-        required: true
+        description: Optional HTTPS ZIP URL; for private Roboflow links, prefer the FORTNITE_DATASET_URL repository secret
+        required: false
         type: string
       confirm_dataset_rights:
         description: I have reviewed the dataset license and have rights to use its images and annotations for this training run
@@ -62,7 +62,8 @@ jobs:
       - name: Require dataset-rights confirmation
         env:
           CONFIRM: ${{ inputs.confirm_dataset_rights }}
-          DATASET_URL: ${{ inputs.dataset_url }}
+          DATASET_URL_INPUT: ${{ inputs.dataset_url }}
+          DATASET_URL_SECRET: ${{ secrets.FORTNITE_DATASET_URL }}
         shell: bash
         run: |
           set -euo pipefail
@@ -70,16 +71,25 @@ jobs:
             echo "::error::Review the dataset license and confirm rights before training."
             exit 1
           fi
+          DATASET_URL="${DATASET_URL_SECRET:-$DATASET_URL_INPUT}"
+          if [[ -z "$DATASET_URL" ]]; then
+            echo "::error::Provide dataset_url or set the FORTNITE_DATASET_URL repository secret."
+            exit 1
+          fi
           echo "::add-mask::$DATASET_URL"
           if [[ "$DATASET_URL" != https://* ]]; then
             echo "::error::The dataset URL must use HTTPS."
             exit 1
           fi
+          echo "DATASET_URL=$DATASET_URL" >> "$GITHUB_ENV"
 
       - name: Download and safely prepare the dataset
         env:
           DATASET_URL: ${{ inputs.dataset_url }}
         run: |
+          if [[ -z "$DATASET_URL" ]]; then
+            DATASET_URL="${{ secrets.FORTNITE_DATASET_URL }}"
+          fi
           python training/src/prepare_fortnite_dataset.py --url "$DATASET_URL" --destination training/dataset
 
       - name: Fine-tune YOLO26n for Fortnite players
