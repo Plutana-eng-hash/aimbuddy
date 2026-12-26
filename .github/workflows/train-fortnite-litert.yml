@@ -1,4 +1,4 @@
-name: Train Fortnite LiteRT model
+name: Train Fortnite TFLite model
 
 on:
   workflow_dispatch:
@@ -57,7 +57,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install torch==2.9.0 torchvision==0.24.0 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install "ultralytics[export-litert]==8.4.215" opencv-python-headless pyyaml
+          python -m pip install -r training/requirements-tflite-legacy.txt
 
       - name: Require dataset-rights confirmation
         env:
@@ -101,7 +101,7 @@ jobs:
             --batch 4 --workers 2 --device cpu \
             --output training/outputs/fortnite
 
-      - name: Export, compare precision and validate on held-out test images
+      - name: Export legacy-compatible TFLite, compare precision and validate on held-out test images
         run: |
           python training/src/export_to_litert.py \
             --weights training/outputs/fortnite/best.pt \
@@ -125,7 +125,7 @@ jobs:
           digest = hashlib.sha256(model.read_bytes()).hexdigest()
           assert manifest["bytes"] == model.stat().st_size
           assert manifest["sha256"] == digest
-          assert manifest["endToEnd"] is False
+          assert manifest["endToEnd"] is True
           assert "body" in manifest["roles"]
           print(f"Verified {model.stat().st_size:,} bytes; SHA-256 {digest}")
           print("Selected precision:", manifest["selectedPrecision"])
@@ -133,7 +133,7 @@ jobs:
           PY
           sha256sum fortnite-player.tflite > fortnite-player.sha256
           {
-            echo "## Fortnite LiteRT model"
+            echo "## Fortnite TFLite model"
             echo "- Input: ${{ inputs.runtime_size }} × ${{ inputs.runtime_size }} RGB"
             echo "- Training epochs: ${{ inputs.epochs }}"
             echo "- Training size: ${{ inputs.training_size }}"
