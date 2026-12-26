@@ -2,7 +2,7 @@
 
 This folder contains the complete data, training, and NCNN export workflow used by AimBuddy.
 
-The model contract is fixed to `yolo26n.pt` with single-class detection (`enemy`, class id `0`).
+The Fortnite fine-tuning path starts from `yolov8n.pt`; the default automatic build instead exports a generic COCO-person baseline (class 0) so the APK has a working detector before a licensed Fortnite dataset is supplied.
 
 ## Required Environment
 
@@ -50,7 +50,7 @@ training/
   src/
   videos/
   requirements.txt
-  yolo26n.pt
+  yolov8n.pt
 ```
 
 Python entrypoints auto-create missing required folders, including the output folders.
@@ -59,7 +59,7 @@ Python entrypoints auto-create missing required folders, including the output fo
 
 Run in this order when executing manually:
 
-1. `scripts\01_setup_environment.bat` (creates `.venv`, installs deps, and ensures `yolo26n.pt`)
+1. `scripts\01_setup_environment.bat` (creates `.venv`, installs deps, and ensures `yolov8n.pt`)
 2. `scripts\02_extract_frames.bat` (optional if starting from videos)
 3. `scripts\08_auto_label.bat` (optional but recommended - skip 90%+ of manual labelling)
 4. `scripts\09_mine_negatives.bat` (optional - drop no-enemy frames in `raw_frames\negatives\` first)
@@ -184,7 +184,7 @@ Run it from GitHub Actions:
 3. Confirm that you reviewed the dataset license and have rights to use the images and labels.
 4. Select training epochs, training resolution and phone runtime resolution.
 
-The workflow uses a CPU-only GitHub-hosted runner, fine-tunes YOLO26n, and compares FP32 with the legacy INT8-weight / FP32-activation TFLite export. It validates the exact NHWC input and end-to-end output tensors with TensorFlow Lite, runs a real test image, evaluates each exported model on the held-out test split, and selects the smallest model within 0.015 mAP50–95 of FP32.
+The workflow uses a CPU-only GitHub-hosted runner. On pushes it builds and validates a generic COCO-person YOLOv8n baseline; choose `training_mode=fortnite` to fine-tune from `yolov8n.pt` on a licensed Fortnite dataset, compare FP32 and INT8-weight / FP32-activation TFLite, and evaluate on the held-out test split.
 
 The selected `fortnite-player.tflite` and `fortnite-player.json` are uploaded as an artifact. A successful training run automatically triggers **Build Signed Release APK**, which downloads that artifact and packages it into the APK. On first launch, AimBuddy checks the model's SHA-256 and byte count, then invokes the isolated native LiteRT 1.4.2 model checker before installing it. Existing active model selection is preserved.
 
@@ -200,6 +200,6 @@ python training/src/export_to_tflite_legacy.py --weights training/outputs/fortni
 
 AimBuddy currently uses LiteRT 1.4.2's legacy Interpreter C API and legacy GPU delegate. Ultralytics 8.4.83 and newer changed `format="tflite"` to the new `format="litert"` exporter. That new format changes input to NCHW `[1,3,S,S]`, returns raw output by default, and requires LiteRT 2.1.4 or newer. LiteRT 2.x no longer supports the legacy Interpreter GPU delegate.
 
-The workflow therefore pins Ultralytics 8.4.82, the final version with the original ONNX → TensorFlow SavedModel → TFLite conversion. Its YOLO26 detection model uses NHWC `[1,S,S,3]` input and end-to-end `[1,300,6]` output, which matches the current app's supported tensor layout and end-to-end decoder. The model profile sets `endToEnd=true`. The export script deliberately chooses the INT8-weight / FP32-activation file and excludes the legacy converter's full-integer files, which can have severe box-coordinate quantization errors.
+The workflow therefore pins Ultralytics 8.4.82, the final version with the original ONNX → TensorFlow SavedModel → TFLite conversion. The baseline and YOLOv8 fine-tuned exports use NHWC `[1,S,S,3]` input and the raw YOLOv8 tensor `[1,84,A]` (80 COCO classes plus four box channels) or a dataset-specific equivalent. AimBuddy's decoder supports channel-first raw YOLO outputs; the model profile sets `endToEnd=false`. The export script deliberately chooses the INT8-weight / FP32-activation file and excludes the legacy converter's full-integer files, which can have severe box-coordinate quantization errors.
 
 GitHub-hosted runners are CPU-only. The default 30 epochs and 25% training fraction are CPU-friendly starting points, not a guarantee of best accuracy. Increase the fraction and epochs for smaller datasets or when more runner time is available. Always test the resulting APK on the target phone and measure sustained latency, FPS, heat and accuracy on unseen matches.
