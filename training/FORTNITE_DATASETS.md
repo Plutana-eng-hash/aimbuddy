@@ -70,7 +70,7 @@ Use tight boxes around visible player bodies. Do not label a skin, weapon, backp
 
 | Class-name examples | AimBuddy role | Meaning |
 |---|---|---|
-| `enemy_player`, `player`, `players`, `person`, `people`, `human`, `enemy`, `opponent`, `body`, `bot` | `body` | Main player box |
+| `enemy_player`, `player`, `players`, `person`, `people`, `human`, `enemy`, `opponent`, `body`, `bot`, `skin` | `body` | Main player box |
 | `enemy_head`, `head`, `helmet` | `head` | Optional head box |
 | `teammate`, `team`, `friendly`, `friend`, `ally`, `own_character`, `self` | `ignore` | Context not to target |
 | `loot`, `weapon`, `chest`, `vehicle`, `supply` | `ignore` | Non-player object |
