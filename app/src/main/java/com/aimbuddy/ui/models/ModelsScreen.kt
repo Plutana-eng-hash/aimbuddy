@@ -216,6 +216,7 @@ private fun InstalledRow(model: InstalledModel, active: Boolean, onUse: (String)
     val source = when (model.source) {
         ModelSource.STORE -> stringResource(R.string.models_from_store)
         ModelSource.LOCAL -> stringResource(R.string.models_from_file)
+        ModelSource.BUNDLED -> stringResource(R.string.models_from_bundled)
     }
     val subtitle = listOfNotNull(
         source,
