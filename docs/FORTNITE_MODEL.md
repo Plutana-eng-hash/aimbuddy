@@ -56,7 +56,7 @@ These are candidates, not measured S23 performance claims. Test the APK on the a
 ## Important limitations
 
 - Public dataset license labels do not automatically prove the uploader owns all Fortnite screenshots or can sublicense Epic's IP.
-- Epic's Fan Content Policy limits its permission to personal, non-commercial fan content and requires a disclaimer. Read the current policy and Terms of Service; get legal advice for commercial or unclear uses.
+- Epic's Fan Content Policy limits its permission to personal, non-commercial fan content, requires a disclaimer and restricts links to sites promoting cheats or hacks. Since an aiming-assistance app may be treated differently from ordinary fan content, do not assume that policy permits public distribution. Epic's Terms contain a carve-out for programs that solely classify visual input, but whether a detector-plus-control app fits is not settled here. Review the current policy and Terms; get legal advice for unclear uses.
 - GitHub-hosted training runners are CPU-only. Longer runs and larger datasets take more time.
 - A successful desktop export is not proof of real-time phone performance. The app's native LiteRT 1.4.2 checker is the final compatibility gate when the APK first installs the model.
 
