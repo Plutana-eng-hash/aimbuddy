@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, sys, threading, time
+import ctypes, json, sys, threading, time
 from dataclasses import dataclass
 from pathlib import Path
 import cv2
@@ -101,10 +101,10 @@ def decode_yolo(output, threshold, px, py, scale, width, height, size):
             cls = int(cls)
         else:
             # YOLOv8 raw: xywh + class scores. YOLOv5 raw: xywh + objectness + class scores.
-            if np.max(row[4:]) <= 1.0:
-                scores = row[4:]; cls = int(np.argmax(scores)); score = float(scores[cls])
-            else:
+            if len(row) == 85:  # standard YOLOv5: xywh, objectness, 80 class scores
                 scores = row[5:]; cls = int(np.argmax(scores)); score = float(row[4] * scores[cls])
+            else:  # YOLOv8: xywh followed by class scores
+                scores = row[4:]; cls = int(np.argmax(scores)); score = float(scores[cls])
             if score < threshold: continue
             cx,cy,bw,bh = map(float,row[:4])
             x1,y1,x2,y2 = cx-bw/2,cy-bh/2,cx+bw/2,cy+bh/2
@@ -124,6 +124,14 @@ class Overlay(QWidget):
         self.setWindowFlags(Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.Tool|Qt.WindowTransparentForInput)
         self.setAttribute(Qt.WA_TranslucentBackground); self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setGeometry(QApplication.primaryScreen().geometry())
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Keep the visualization from feeding its own boxes back into screen capture.
+        if sys.platform == "win32":
+            try:
+                ctypes.windll.user32.SetWindowDisplayAffinity(int(self.winId()), 0x00000011)
+            except Exception:
+                pass
     def set_items(self, items, names): self.items,self.names=items,names; self.update()
     def paintEvent(self, event):
         p=QPainter(self); p.setRenderHint(QPainter.Antialiasing)
@@ -221,6 +229,9 @@ class MainWindow(QMainWindow):
         self.overlay.close(); event.accept()
 
 def main():
+    if sys.platform == "win32":
+        try: ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+        except Exception: pass
     app=QApplication(sys.argv); app.setStyle("Fusion")
     window=MainWindow(); window.show(); sys.exit(app.exec())
 if __name__=="__main__": main()
