@@ -192,7 +192,7 @@ Local entrypoints:
 
 ```bash
 python training/src/prepare_fortnite_dataset.py --url "https://..." --destination training/dataset
-python training/src/train_fortnite.py --data training/dataset/data.yaml --epochs 60 --imgsz 640 --batch 4 --device cpu
+python training/src/train_fortnite.py --data training/dataset/data.yaml --epochs 30 --imgsz 640 --fraction 0.25 --batch 4 --device cpu
 python training/src/export_to_tflite_legacy.py --weights training/outputs/fortnite/best.pt --data training/dataset/data.yaml --roles training/outputs/fortnite/class_roles.json --size 320
 ```
 
@@ -202,4 +202,4 @@ AimBuddy currently uses LiteRT 1.4.2's legacy Interpreter C API and legacy GPU d
 
 The workflow therefore pins Ultralytics 8.4.82, the final version with the original ONNX → TensorFlow SavedModel → TFLite conversion. Its YOLO26 detection model uses NHWC `[1,S,S,3]` input and end-to-end `[1,300,6]` output, which matches the current app's supported tensor layout and end-to-end decoder. The model profile sets `endToEnd=true`. The export script deliberately chooses the INT8-weight / FP32-activation file and excludes the legacy converter's full-integer files, which can have severe box-coordinate quantization errors.
 
-GitHub-hosted runners are CPU-only. The default 60 epochs is a starting point, not a guarantee of best accuracy. Always test the resulting APK on the target phone and measure sustained latency, FPS, heat and accuracy on unseen matches.
+GitHub-hosted runners are CPU-only. The default 30 epochs and 25% training fraction are CPU-friendly starting points, not a guarantee of best accuracy. Increase the fraction and epochs for smaller datasets or when more runner time is available. Always test the resulting APK on the target phone and measure sustained latency, FPS, heat and accuracy on unseen matches.
