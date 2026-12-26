@@ -1,6 +1,0 @@
-# LiteRT training/export environment for the Fortnite-specific workflow.
-# Python 3.11+ on Linux x86-64. The GitHub Actions workflow pins the tested
-# versions and installs CPU-only PyTorch before this dependency set.
-ultralytics[export-litert]==8.4.215
-opencv-python-headless>=4.10
-PyYAML>=6.0
