@@ -1,0 +1,12 @@
+# Legacy TFLite export environment compatible with AimBuddy's LiteRT 1.4.2
+# Interpreter + legacy GPU delegate. Ultralytics 8.4.82 is the last release
+# whose format=tflite export uses ONNX -> TensorFlow SavedModel -> TFLite.
+ultralytics==8.4.82
+numpy==1.26.4
+tensorflow==2.19.0
+tf_keras==2.19.0
+onnx==1.17.0
+onnxruntime==1.21.0
+onnx2tf==1.28.2
+onnxslim==0.1.71
+PyYAML>=6.0
