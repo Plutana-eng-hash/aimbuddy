@@ -457,10 +457,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestScreenCapture() {
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        // From Android 14 the dialog can offer to share a single app. The assist needs the whole
-        // screen (the game and the overlay), so it asks for exactly that.
+        // Full-display capture is the default because detection needs the game across the display.
+        // Turn this off in Settings to let Android 14+ offer the single-app capture picker instead.
+        val fullDisplay = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .getBoolean(PREF_FULL_DISPLAY_CAPTURE, true)
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+            val config = if (fullDisplay) MediaProjectionConfig.createConfigForDefaultDisplay()
+                else MediaProjectionConfig.createConfigForUserChoice()
+            manager.createScreenCaptureIntent(config)
         } else {
             manager.createScreenCaptureIntent()
         }
@@ -567,6 +571,7 @@ class MainActivity : AppCompatActivity() {
         const val PREFS_NAME = "aimbuddy_prefs"
         const val PREF_NOTICE_SHOWN = "oss_notice_shown"
         const val PREF_MODEL_GUIDE_SHOWN = "model_guide_shown"
+        const val PREF_FULL_DISPLAY_CAPTURE = "full_display_capture"
 
         /** The value of the "touch access" setting that means root (see the settings in native code). */
         const val TOUCH_BACKEND_ROOT = 2
