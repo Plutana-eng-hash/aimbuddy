@@ -1,4 +1,4 @@
-// Generates the app's launcher icon: a field of TV static that is the whole icon.
+// Generates all adaptive launcher icon layers from the supplied AimBuddy artwork.
 //
 // Nothing is drawn in it: no frame, no shape, no shading and no flat background. The static fills
 // the full 108 dp of the adaptive icon, so whatever shape the launcher cuts it to (circle, squircle,
@@ -12,6 +12,7 @@
 // same kind of static when the overlay appears (see StaticBubbleView and StaticField.kt).
 
 import java.awt.image.BufferedImage
+import java.awt.RenderingHints
 import javax.imageio.ImageIO
 
 /** Draws the launcher icon's three pictures into a folder of drawables: the front, the back, and a one color front. */
@@ -34,9 +35,28 @@ abstract class GenerateStaticIcon extends DefaultTask {
         File folder = outputDir.get().dir('drawable-nodpi').asFile
         folder.mkdirs()
         // The themed version repeats the front's grains, so it is the same picture in one color.
-        ImageIO.write(noise(new Random(value), false), 'png', new File(folder, 'ic_launcher_foreground.png'))
-        ImageIO.write(noise(new Random(value), true), 'png', new File(folder, 'ic_launcher_monochrome.png'))
-        ImageIO.write(noise(new Random(value + 1), false), 'png', new File(folder, 'ic_launcher_background.png'))
+        File supplied = project.file('src/main/res/drawable-nodpi/aimbuddy_floating.png')
+        if (!supplied.isFile()) throw new GradleException("Missing supplied AimBuddy icon: ${supplied}")
+        BufferedImage source = ImageIO.read(supplied)
+        BufferedImage artwork = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB)
+        java.awt.Graphics2D graphics = artwork.createGraphics()
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            int side = Math.min(source.width, source.height)
+            int x = (source.width - side).intdiv(2)
+            int y = (source.height - side).intdiv(2)
+            graphics.drawImage(source, 0, 0, SIZE, SIZE, x, y, x + side, y + side, null)
+        } finally { graphics.dispose() }
+        ImageIO.write(artwork, 'png', new File(folder, 'ic_launcher_foreground.png'))
+        ImageIO.write(artwork, 'png', new File(folder, 'ic_launcher_background.png'))
+        BufferedImage themed = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB)
+        for (int py = 0; py < SIZE; py++) for (int px = 0; px < SIZE; px++) {
+            int argb = artwork.getRGB(px, py)
+            int red = (argb >> 16) & 255, green = (argb >> 8) & 255, blue = argb & 255
+            int alpha = (red * 299 + green * 587 + blue * 114).intdiv(1000)
+            themed.setRGB(px, py, (alpha << 24) | 0x00FFFFFF)
+        }
+        ImageIO.write(themed, 'png', new File(folder, 'ic_launcher_monochrome.png'))
         logger.lifecycle("Launcher icon seed ${value} (-Paimbuddy.iconSeed=${value} makes the same icon again)")
     }
 
