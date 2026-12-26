@@ -1,6 +1,7 @@
 #include "target_overlay.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace aimbuddy {
@@ -93,12 +94,44 @@ void TargetOverlay::draw(ImDrawList* list, const TrackView* views, int count, co
             const AimPoint aim = chooseAimPoint(body, findHeadFor(body, views, count, profile), style.aimZone);
             aimMarker(list, aim.x - style.origin.x, aim.y - style.origin.y, color, locked ? 7.0f : 5.0f, body.opacity);
         }
-        if (style.showScore) {
-            char label[16];
-            std::snprintf(label, sizeof(label), "%d%%", static_cast<int>(body.score * 100.0f + 0.5f));
+        if (style.showMotionVector && body.phase != TrackPhase::kTentative) {
+            // A short, capped direction cue: visual history only, never an input to the aim controller.
+            const float seconds = 0.30f;
+            const float dx = body.velocityX * seconds;
+            const float dy = body.velocityY * seconds;
+            const float length = std::hypot(dx, dy);
+            if (length > 2.0f) {
+                const float scale = std::min(72.0f, length) / length;
+                const ImVec2 from(centerX, centerY);
+                const ImVec2 to(centerX + dx * scale, centerY + dy * scale);
+                list->AddLine(from, to, haloColor(body.opacity), 5.0f);
+                list->AddLine(from, to, color, 2.0f);
+                list->AddCircleFilled(to, 3.0f, color, 8);
+            }
+        }
+        if (style.showScore || style.showTrackIds || style.showTrackState) {
+            char label[64];
+            int used = 0;
+            if (style.showTrackIds) {
+                used += std::snprintf(label + used, sizeof(label) - static_cast<size_t>(used), "#%d", body.id);
+            }
+            if (style.showScore) {
+                used += std::snprintf(label + used, sizeof(label) - static_cast<size_t>(used),
+                                      "%s%d%%", used > 0 ? "  " : "", static_cast<int>(body.score * 100.0f + 0.5f));
+            }
+            if (style.showTrackState && used < static_cast<int>(sizeof(label))) {
+                const char* phase = body.phase == TrackPhase::kCoasting ? "COAST" :
+                                    (body.phase == TrackPhase::kTracked ? "LIVE" : "NEW");
+                std::snprintf(label + used, sizeof(label) - static_cast<size_t>(used),
+                              "%s%s %dH", used > 0 ? "  " : "", phase, body.hits);
+            }
             const ImVec2 size = ImGui::CalcTextSize(label);
             const ImVec2 position(centerX - size.x * 0.5f, min.y - size.y - 3.0f);
-            list->AddText(ImVec2(position.x + 1.0f, position.y + 1.0f), withOpacity(IM_COL32(0, 0, 0, 220), body.opacity), label);
+            list->AddRectFilled(ImVec2(position.x - 4.0f, position.y - 2.0f),
+                                ImVec2(position.x + size.x + 4.0f, position.y + size.y + 2.0f),
+                                withOpacity(IM_COL32(0, 0, 0, 155), body.opacity), 3.0f);
+            list->AddText(ImVec2(position.x + 1.0f, position.y + 1.0f),
+                          withOpacity(IM_COL32(0, 0, 0, 220), body.opacity), label);
             list->AddText(position, color, label);
         }
     }

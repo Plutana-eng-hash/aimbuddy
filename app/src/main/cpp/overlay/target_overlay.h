@@ -15,6 +15,9 @@ struct TargetStyle {
     float gap = 12.0f;                         ///< Space between the target and its outline, so the outline never covers the target.
     bool cornerBrackets = true;                ///< Draw only the corners: less clutter on small targets, and less for the detector to see.
     bool showScore = false;                    ///< Print the detector's confidence above the box.
+    bool showTrackIds = true;                   ///< Print the stable live-track identity.
+    bool showTrackState = false;                ///< Print confirmed/coasting state and hit count.
+    bool showMotionVector = false;              ///< Draw a short projected movement vector.
     bool showAimPoint = true;                  ///< Mark the spot the assist steers towards.
     AimZone aimZone = AimZone::kHead;
     int lockedTrackId = -1;                    ///< The target the assist is following; drawn stronger.

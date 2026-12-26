@@ -608,3 +608,10 @@ AimBuddy General, the detection model the store offers, is trained with Ultralyt
 ## Legal notice
 
 AimBuddy helps with aiming. Use it only where local law, the game's rules and the platform's terms allow it. Some games forbid help with aiming in online play, and using it there can get an account banned. You are responsible for how you use it.
+
+
+## Windows desktop build
+
+The repository also includes a standalone Windows x64 visual detection workspace in [desktop/](desktop/README.md). It captures a selected display, runs a local model, and draws a transparent detection overlay. ONNX Runtime (DirectML when available), NCNN `.param/.bin`, and optional TFLite models are supported. Build it from **Actions → Build Windows Desktop EXE**; the `aimbuddy-windows-x64` artifact contains `AimBuddyDesktop.exe`.
+
+The desktop companion is a visual inspection tool only. It does not inject game input or automate aiming.

@@ -1,0 +1,53 @@
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+def imageLabModel = [
+    url: "https://huggingface.co/litert-community/MediaPipe-InteractiveSegmenter-MagicTouch/resolve/61de3ef0dcf18e1ad21636bb206439dff5cf516d/interactive_segmentation.task",
+    file: file("$projectDir/src/main/assets/interactive_segmentation.task"),
+    sha256: "38431bc66b883404e8397f74c3579404315b9b52b04a46c6346fe906a7309b03"
+]
+
+def sha256Of = { File target ->
+    def digest = MessageDigest.getInstance("SHA-256")
+    target.withInputStream { input ->
+        byte[] buffer = new byte[8192]
+        int count
+        while ((count = input.read(buffer)) > 0) digest.update(buffer, 0, count)
+    }
+    digest.digest().encodeHex().toString()
+}
+
+tasks.register("downloadImageLabModel") {
+    outputs.file(imageLabModel.file)
+    onlyIf { !imageLabModel.file.exists() }
+    doLast {
+        imageLabModel.file.parentFile.mkdirs()
+        File temporary = new File(imageLabModel.file.absolutePath + ".tmp")
+        try {
+            new URI(imageLabModel.url).toURL().openStream().withCloseable { input ->
+                Files.copy(input, temporary.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+            def actual = sha256Of(temporary)
+            if (actual != imageLabModel.sha256) {
+                throw new GradleException("Image Lab model SHA-256 mismatch: " + actual)
+            }
+            Files.move(temporary.toPath(), imageLabModel.file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            temporary.delete()
+        }
+    }
+}
+
+tasks.register("verifyImageLabModel") {
+    dependsOn("downloadImageLabModel")
+    doLast {
+        if (!imageLabModel.file.exists() || imageLabModel.file.length() == 0L ||
+            sha256Of(imageLabModel.file) != imageLabModel.sha256) {
+            throw new GradleException("Image Lab segmentation model is missing or failed SHA-256 verification.")
+        }
+    }
+}
+
+tasks.named("preBuild") { dependsOn("verifyImageLabModel") }

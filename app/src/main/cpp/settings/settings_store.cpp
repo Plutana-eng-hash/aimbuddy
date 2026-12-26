@@ -35,6 +35,9 @@ void visitFields(Settings_& s, Visitor&& visit) {
     visit("boxThickness", s.boxThickness);
     visit("showLabels", s.showLabels);
     visit("showAimPoint", s.showAimPoint);
+    visit("showTrackIds", s.showTrackIds);
+    visit("showTrackState", s.showTrackState);
+    visit("showMotionVector", s.showMotionVector);
     visit("showSnapLine", s.showSnapLine);
     visit("snapLineFrom", s.snapLineFrom);
     visit("showCount", s.showCount);
