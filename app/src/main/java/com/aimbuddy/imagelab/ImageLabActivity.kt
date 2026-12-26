@@ -167,24 +167,26 @@ private fun ImageLabScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF080B10)).padding(16.dp),
+        Modifier.fillMaxSize().background(Color(0xFF080B10)).then(if (fullscreen) Modifier else Modifier.padding(16.dp)),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("IMAGE LAB", color = Color.White, style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = onBack) { Text("Back") }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onPick) { Text("Choose photo") }
-            TextButton(onClick = { showOriginal = !showOriginal }) {
-                Text(if (showOriginal) "Show mask" else "Original")
+        if (!fullscreen) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("IMAGE LAB", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = onBack) { Text("Back") }
             }
-            TextButton(onClick = {
-                fullscreen = !fullscreen
-                onFullscreen(fullscreen)
-            }) { Text(if (fullscreen) "Exit full-screen" else "Full-screen") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onPick) { Text("Choose photo") }
+                TextButton(onClick = { showOriginal = !showOriginal }) {
+                    Text(if (showOriginal) "Show mask" else "Original")
+                }
+                TextButton(onClick = {
+                    fullscreen = true
+                    onFullscreen(true)
+                }) { Text("Full-screen") }
+            }
+            Text(status, color = Color(0xFFB9C4D0), style = MaterialTheme.typography.bodySmall)
         }
-        Text(status, color = Color(0xFFB9C4D0), style = MaterialTheme.typography.bodySmall)
         Box(
             Modifier.weight(1f).fillMaxWidth().background(Color(0xFF111923)),
             contentAlignment = Alignment.Center,
@@ -219,6 +221,15 @@ private fun ImageLabScreen(
                         if (outline) outlineMask?.let { drawMask(it, left, top, drawWidth, drawHeight) }
                     }
                 }
+            }
+            if (fullscreen) {
+                TextButton(
+                    onClick = {
+                        fullscreen = false
+                        onFullscreen(false)
+                    },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                ) { Text("Exit full-screen", color = Color.White) }
             }
         }
         if (!fullscreen) {
