@@ -84,7 +84,7 @@ Run **Actions → Train Fortnite TFLite model → Run workflow**.
 1. Provide an HTTPS ZIP URL for a YOLO export, or store a private URL as the repository Actions secret `FORTNITE_DATASET_URL` (recommended if the URL contains a Roboflow API key).
 2. Confirm you reviewed the dataset license and have rights to use the images and labels.
 3. Choose 30, 60 or 100 epochs; a 10%, 25%, 50% or 100% training fraction; training size 512, 640 or 768; and phone runtime size 320, 416 or 512. The default is 30 epochs at 25% of the training split to keep large 10k–66k image sets practical on CPU.
-4. The workflow safely extracts the ZIP (2 GiB download and 8 GiB expanded limits), checks the splits, YOLO labels and minimum positive player-box counts (30 train, 5 validation, 5 test), and fine-tunes YOLO26n.
+4. The workflow safely extracts the ZIP (2 GiB download and 8 GiB expanded limits), checks the splits, YOLO labels and minimum positive player-box counts (30 train, 5 validation, 5 test), and fine-tunes YOLOv8n from the public PyTorch checkpoint.
 5. It exports FP32 and INT8-weight / FP32-activation TFLite files using Ultralytics 8.4.82's legacy converter.
 6. The LiteRT 1.4.0 Python interpreter (close to the app's Android 1.4.2 runtime) checks the exact NHWC input and end-to-end output shapes, runs a real test image, and evaluates each candidate on the held-out test split.
 7. The smallest candidate within 0.015 mAP50–95 of FP32 is uploaded as `fortnite-player.tflite` with a SHA-256 manifest.
@@ -96,9 +96,9 @@ The GitHub-hosted runner is CPU-only. Training can take substantial time; the 30
 
 AimBuddy currently uses LiteRT 1.4.2's legacy Interpreter C API and legacy GPU delegate. The new Ultralytics LiteRT exporter (8.4.83+) requires LiteRT 2.1.4 or newer, changes input to NCHW `[1,3,S,S]`, and returns raw YOLO predictions by default. LiteRT 2.x removes the legacy Interpreter GPU delegate. This app has not yet been migrated to the newer CompiledModel API.
 
-For that reason the training workflow pins Ultralytics 8.4.82, the final version with the old ONNX → TensorFlow SavedModel → TFLite converter. That export uses NHWC `[1,S,S,3]` and YOLO26's end-to-end `[1,300,6]` rows (normalized coordinates, score, class ID). AimBuddy's TFLite input writer supports NHWC, and its end-to-end decoder supports those rows. The model profile sets `endToEnd=true`.
+For that reason the training workflow pins Ultralytics 8.4.82, the final version with the old ONNX → TensorFlow SavedModel → TFLite converter. The YOLOv8 export uses NHWC `[1,S,S,3]` and raw detections such as `[1,84,A]` (80 COCO classes plus four box channels); AimBuddy's decoder supports this channel-first layout. The model profile sets `endToEnd=false`.
 
-The legacy INT8 export creates several files. The workflow selects only the INT8-weight / FP32-activation `*_int8.tflite` variant, not the `*_integer_quant` or `*_full_integer_quant` variants. Ultralytics' published comparison showed severe box-coordinate quantization errors in those full-integer files for the YOLO26 export. FP32 remains the accuracy baseline, and the quantized candidate is selected only if its held-out mAP50–95 is within 0.015.
+The legacy INT8 export creates several files. The workflow selects only the INT8-weight / FP32-activation `*_int8.tflite` variant, not the `*_integer_quant` or `*_full_integer_quant` variants. Ultralytics' published comparison showed severe box-coordinate quantization errors in those full-integer files for the YOLOv8 export. FP32 remains the accuracy baseline, and the quantized candidate is selected only if its held-out mAP50–95 is within 0.015.
 
 ## Evaluation checklist
 
