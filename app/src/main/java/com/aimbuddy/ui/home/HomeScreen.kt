@@ -1,5 +1,6 @@
 package com.aimbuddy.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -170,6 +171,12 @@ fun HomeScreen(
 @Composable
 private fun Hero(snapshot: AssistState.Snapshot, status: Status, onStart: () -> Unit, onStop: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(
+            painter = painterResource(R.drawable.aimbuddy_floating),
+            contentDescription = stringResource(R.string.app_name),
+            modifier = Modifier.size(68.dp).clip(CircleShape),
+        )
+        Spacer(Modifier.height(Space.l))
         PowerButton(snapshot.phase, onStart, onStop)
         Spacer(Modifier.height(Space.l))
         Text(
