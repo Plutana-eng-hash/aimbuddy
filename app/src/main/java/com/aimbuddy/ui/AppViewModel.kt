@@ -428,20 +428,55 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * simply keep working without the bundled model.
      */
     private suspend fun installBundledFortniteModel() {
-        val id = "qualcomm-yolov8-fortnite"
-        val version = 1
+        val id = "fortnite-player"
         val modelName = "$id.tflite"
-        val expectedBytes = 13_384_304L
-        val expectedSha256 = "2a2106a011f194a1cba133cba7dbdba68cd48201c7b9aab6dd289e8034906e7b"
-        val alreadyInstalled = catalog.getInstalledModels().firstOrNull { it.id == id }
-        if (alreadyInstalled != null && alreadyInstalled.files is ModelFiles.Tflite &&
-            File(alreadyInstalled.files.modelPath).length() == expectedBytes) {
-            preferences.edit().putInt(KEY_BUNDLED_FORTNITE_VERSION, version).apply()
+        val profileName = "$id.json"
+        val bundledAssets = context.assets.list("models").orEmpty()
+        if (modelName !in bundledAssets || profileName !in bundledAssets) {
+            Log.i(TAG, "No trained Fortnite LiteRT model is bundled in this APK")
             return
         }
-        if (preferences.getInt(KEY_BUNDLED_FORTNITE_VERSION, 0) >= version) return
+
+        val manifest = context.assets.open("models/$profileName").bufferedReader().use { reader ->
+            JSONObject(reader.readText())
+        }
+        val version = manifest.optInt("version", 1)
+        val expectedBytes = manifest.optLong("bytes", -1L)
+        val expectedSha256 = manifest.optString("sha256").lowercase()
+        val inputSize = manifest.optInt("inputSize", 0)
+        val title = manifest.optString("title", "Fortnite Player Detector")
+        val description = manifest.optString("description", "Fine-tuned Fortnite player detector.")
+        if (version < 1 || expectedBytes <= 0 || expectedSha256.length != 64 || inputSize !in 32..2048) {
+            throw IOException("The bundled Fortnite model manifest is incomplete or invalid")
+        }
+
+        fun sha256(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
+
+        val existing = catalog.getInstalledModels().firstOrNull { it.id == id }
+        if (existing?.files is ModelFiles.Tflite) {
+            val existingFile = File(existing.files.modelPath)
+            if (existingFile.isFile && existingFile.length() == expectedBytes &&
+                sha256(existingFile).equals(expectedSha256, ignoreCase = true)) {
+                preferences.edit().putInt(KEY_BUNDLED_FORTNITE_VERSION, version).apply()
+                return
+            }
+        }
 
         val parent = File(context.filesDir, "models")
+        if (!parent.exists() && !parent.mkdirs()) {
+            throw IOException("Could not create the model storage folder")
+        }
         val target = File(parent, id)
         val staging = File(parent, "$id.download")
         staging.deleteRecursively()
@@ -453,37 +488,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 stagedModel.outputStream().use { output -> input.copyTo(output) }
             }
             if (stagedModel.length() != expectedBytes) {
-                throw IOException("The bundled model is ${stagedModel.length()} bytes; expected $expectedBytes")
+                throw IOException("The bundled Fortnite model is ${stagedModel.length()} bytes; expected $expectedBytes")
             }
-            val digest = MessageDigest.getInstance("SHA-256")
-            stagedModel.inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
-                }
-            }
-            val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            val actualSha256 = sha256(stagedModel)
             if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
-                throw IOException("The bundled Qualcomm model failed its SHA-256 check")
+                throw IOException("The bundled Fortnite model failed its SHA-256 integrity check")
             }
-            context.assets.open("models/qualcomm-yolov8-fortnite.json").use { input ->
-                File(staging, "model.json").outputStream().use { output -> input.copyTo(output) }
+            context.assets.open("models/$profileName").use { input ->
+                File(staging, profileName).outputStream().use { output -> input.copyTo(output) }
             }
 
+            // The isolated native checker reads the adjacent JSON profile and runs a real LiteRT
+            // invocation. This catches incompatible tensor layouts before the model is installed.
             val stagedFiles = ModelFiles.Tflite(stagedModel.absolutePath)
-            val detectedSize = ModelCheck.readInputSize(context, stagedFiles, 640)
-            if (detectedSize != 640) {
-                throw IOException("LiteRT could not validate the Qualcomm detector (input size: $detectedSize)")
+            val detectedSize = ModelCheck.readInputSize(context, stagedFiles, inputSize)
+            if (detectedSize != inputSize) {
+                throw IOException("LiteRT rejected the Fortnite model (expected $inputSize px, got $detectedSize)")
             }
 
             swapIn(staging, target)
             val installedFile = File(target, modelName)
             val installed = InstalledModel(
                 id = id,
-                title = "Qualcomm YOLOv8 · Fortnite Player Baseline",
-                description = "640 px person detection baseline for Fortnite gameplay; not fine-tuned on Fortnite.",
+                title = title,
+                description = description,
                 source = ModelSource.BUNDLED,
                 files = ModelFiles.Tflite(installedFile.absolutePath),
                 totalSizeBytes = installedFile.length(),
@@ -491,7 +519,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             )
             catalog.addOrUpdateModel(installed, makeActive = catalog.getActiveModel() == null)
             preferences.edit().putInt(KEY_BUNDLED_FORTNITE_VERSION, version).apply()
-            Log.i(TAG, "Bundled Qualcomm YOLOv8 Fortnite baseline installed and validated")
+            Log.i(TAG, "Bundled Fortnite LiteRT detector installed and validated ($inputSize px)")
         } finally {
             staging.deleteRecursively()
         }
