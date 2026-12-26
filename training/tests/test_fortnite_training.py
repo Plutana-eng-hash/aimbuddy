@@ -57,7 +57,7 @@ class FortniteDatasetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             self.make_dataset(root)
-            _, names, roles = validate_dataset(root / "data.yaml")
+            _, names, roles, _, _ = validate_dataset(root / "data.yaml")
             self.assertEqual(names, ["enemy_player", "teammate"])
             self.assertEqual(roles, ["body", "ignore"])
 
