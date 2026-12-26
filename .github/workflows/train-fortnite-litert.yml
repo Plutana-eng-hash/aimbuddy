@@ -81,15 +81,14 @@ jobs:
             echo "::error::The dataset URL must use HTTPS."
             exit 1
           fi
-          echo "DATASET_URL=$DATASET_URL" >> "$GITHUB_ENV"
 
       - name: Download and safely prepare the dataset
         env:
-          DATASET_URL: ${{ inputs.dataset_url }}
+          DATASET_URL_INPUT: ${{ inputs.dataset_url }}
+          DATASET_URL_SECRET: ${{ secrets.FORTNITE_DATASET_URL }}
         run: |
-          if [[ -z "$DATASET_URL" ]]; then
-            DATASET_URL="${{ secrets.FORTNITE_DATASET_URL }}"
-          fi
+          DATASET_URL="${DATASET_URL_SECRET:-$DATASET_URL_INPUT}"
+          echo "::add-mask::$DATASET_URL"
           python training/src/prepare_fortnite_dataset.py --url "$DATASET_URL" --destination training/dataset
 
       - name: Fine-tune YOLO26n for Fortnite players
