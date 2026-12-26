@@ -587,6 +587,8 @@ Each build generates its own launcher icon from a random seed; `-Paimbuddy.iconS
 | [Shizuku setup](docs/ShizukuSetup.md) | Touch access without root |
 | [Performance](docs/Performance.md) | What costs time, and how to read the numbers |
 | [Training](docs/Training.md) | Training a detector for your game |
+| [Fortnite model research](docs/FORTNITE_MODEL.md) | Fortnite detector training, TFLite export and APK integration |
+| [Fortnite datasets](training/FORTNITE_DATASETS.md) | Public image sources, licenses, labels and dataset preparation |
 | [Troubleshooting](docs/Troubleshooting.md) | When something does not work |
 | [Releasing](docs/Releasing.md) | Building, signing and publishing, and how updates reach players |
 | [Model store](model/README.md) | How models are published and installed |
