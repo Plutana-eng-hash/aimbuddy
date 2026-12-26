@@ -84,6 +84,21 @@ class FortniteDatasetTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "inside the dataset archive"):
                 split_path({"path": ".", "train": str(outside)}, root / "data.yaml", "train", root)
 
+    def test_resolves_roboflow_paths_with_leading_parent_segments(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for split in ("train", "valid", "test"):
+                folder = root / split / "images"
+                folder.mkdir(parents=True)
+                (folder / "frame.jpg").write_bytes(b"x")
+            config = {
+                "path": ".",
+                "train": "../train/images",
+                "val": "../valid/images",
+                "test": "../test/images",
+            }
+            self.assertEqual(split_path(config, root / "data.yaml", "train", root), root / "train" / "images")
+
     def test_rejects_zip_path_traversal(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
