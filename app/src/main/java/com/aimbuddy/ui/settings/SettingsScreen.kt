@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aimbuddy.BuildConfig
 import com.aimbuddy.Project
@@ -465,7 +466,24 @@ private fun TouchGroup(settings: SettingsView, actions: SettingsActions) {
 /** The app's own language and look, and keeping the overlay out of recordings. */
 @Composable
 private fun AppGroup(settings: SettingsView, appearance: Appearance, actions: SettingsActions) {
+    val context = LocalContext.current
+    var fullDisplayCapture by remember {
+        mutableStateOf(context.getSharedPreferences("aimbuddy_prefs", android.content.Context.MODE_PRIVATE)
+            .getBoolean("full_display_capture", true))
+    }
     Group(title = stringResource(R.string.settings_app), footer = stringResource(R.string.s_streamer_footer)) {
+        row {
+            SwitchRow(
+                title = stringResource(R.string.s_full_display_capture),
+                subtitle = stringResource(R.string.s_full_display_capture_hint),
+                checked = fullDisplayCapture,
+                onCheckedChange = { enabled ->
+                    fullDisplayCapture = enabled
+                    context.getSharedPreferences("aimbuddy_prefs", android.content.Context.MODE_PRIVATE)
+                        .edit().putBoolean("full_display_capture", enabled).apply()
+                },
+            )
+        }
         row {
             SegmentedRow(
                 title = stringResource(R.string.s_language),
