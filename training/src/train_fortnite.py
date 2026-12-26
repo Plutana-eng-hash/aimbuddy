@@ -242,7 +242,7 @@ def main() -> int:
         "settings": training_settings,
         "best_checkpoint": str(shutil_target),
     }
-    (args.output / "training-report.json").write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    (args.output / "training-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Best checkpoint: {shutil_target}")
     return 0
 

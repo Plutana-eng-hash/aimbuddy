@@ -134,6 +134,7 @@ jobs:
             --epochs "${{ inputs.epochs }}" \
             --imgsz "${{ inputs.training_size }}" \
             --fraction "${{ inputs.training_fraction }}" \
+            --preset high-detail \
             --batch 4 --workers 2 --device cpu \
             --output training/outputs/fortnite
 
