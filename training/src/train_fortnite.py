@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Fine-tune a compact YOLO26 detector on a licensed, annotated Fortnite dataset."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import yaml
+from ultralytics import YOLO
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+BODY_WORDS = ("player", "enemy", "opponent", "character", "target", "object")
+HEAD_WORDS = ("head", "helmet")
+IGNORE_WORDS = ("team", "teammate", "friendly", "own", "self", "loot", "weapon", "chest", "vehicle", "supply")
+
+
+def class_names(raw) -> list[str]:
+    if isinstance(raw, dict):
+        return [str(raw[key]) for key in sorted(raw, key=lambda item: int(item))]
+    if isinstance(raw, list):
+        return [str(name) for name in raw]
+    raise ValueError("data.yaml names must be a list or numeric-keyed mapping.")
+
+
+def class_roles(names: list[str]) -> list[str]:
+    roles = []
+    for name in names:
+        normalized = name.lower().replace("-", "_").replace(" ", "_")
+        if any(word in normalized for word in HEAD_WORDS):
+            roles.append("head")
+        elif any(word in normalized for word in IGNORE_WORDS):
+            roles.append("ignore")
+        elif any(word in normalized for word in BODY_WORDS) or len(names) == 1:
+            roles.append("body")
+        else:
+            roles.append("ignore")
+    if "body" not in roles:
+        raise ValueError(f"No target-player class was identified in dataset names: {names}")
+    return roles
+
+
+def validate_dataset(data_yaml: Path) -> tuple[dict, list[str], list[str]]:
+    config = yaml.safe_load(data_yaml.read_text(encoding="utf-8")) or {}
+    names = class_names(config.get("names"))
+    roles = class_roles(names)
+    base = Path(config.get("path", "."))
+    if not base.is_absolute():
+        base = (data_yaml.parent / base).resolve()
+    errors = []
+    counts = {}
+    for split in ("train", "val", "test"):
+        value = config.get(split)
+        if not value:
+            errors.append(f"Missing {split} split in data.yaml")
+            continue
+        image_dir = Path(value)
+        if not image_dir.is_absolute():
+            image_dir = (base / image_dir).resolve()
+        if not image_dir.is_dir():
+            errors.append(f"Missing {split} image directory: {image_dir}")
+            continue
+        images = [p for p in image_dir.rglob("*") if p.suffix.lower() in IMAGE_EXTENSIONS]
+        counts[split] = len(images)
+        if not images:
+            errors.append(f"The {split} split contains no images")
+        label_dir = image_dir.parent / "labels"
+        for image_path in images:
+            label = label_dir / f"{image_path.stem}.txt"
+            if not label.exists():
+                continue  # Unlabelled images are valid background examples.
+            for line_no, line in enumerate(label.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                if not line.strip():
+                    continue
+                parts = line.split()
+                if len(parts) != 5:
+                    errors.append(f"{split}/{label.name}:{line_no}: expected class cx cy w h")
+                    continue
+                try:
+                    class_id = int(parts[0])
+                    values = [float(value) for value in parts[1:]]
+                except ValueError:
+                    errors.append(f"{split}/{label.name}:{line_no}: non-numeric label")
+                    continue
+                if class_id < 0 or class_id >= len(names):
+                    errors.append(f"{split}/{label.name}:{line_no}: class id {class_id} outside 0..{len(names)-1}")
+                if not all(0.0 <= value <= 1.0 for value in values) or values[2] <= 0 or values[3] <= 0:
+                    errors.append(f"{split}/{label.name}:{line_no}: invalid normalized box")
+    if counts.get("train", 0) < 30:
+        errors.append("At least 30 training images are required for a meaningful fine-tuning run.")
+    if counts.get("val", 0) < 10 or counts.get("test", 0) < 10:
+        errors.append("Use at least 10 separate validation and 10 test images.")
+    if errors:
+        raise ValueError("Dataset validation failed:\n- " + "\n- ".join(errors[:40]))
+    print(f"Dataset validated: {counts}; classes={names}; AimBuddy roles={roles}")
+    return config, names, roles
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--model", default="yolo26n.pt")
+    parser.add_argument("--epochs", type=int, default=60)
+    parser.add_argument("--imgsz", type=int, default=640)
+    parser.add_argument("--batch", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--output", type=Path, default=Path("training/outputs/fortnite"))
+    args = parser.parse_args()
+
+    if args.epochs < 1 or args.epochs > 200:
+        parser.error("--epochs must be between 1 and 200")
+    if args.imgsz not in (512, 640, 768):
+        parser.error("--imgsz must be 512, 640 or 768")
+    if args.batch < 1 or args.batch > 16:
+        parser.error("--batch must be between 1 and 16")
+
+    data_yaml = args.data.resolve()
+    config, names, roles = validate_dataset(data_yaml)
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / "class_roles.json").write_text(
+        json.dumps({"names": names, "roles": roles}, indent=2) + "\n", encoding="utf-8"
+    )
+
+    model = YOLO(args.model)
+    model.train(
+        data=str(data_yaml),
+        epochs=args.epochs,
+        imgsz=args.imgsz,
+        batch=args.batch,
+        workers=args.workers,
+        device=args.device,
+        project=str(args.output / "runs"),
+        name="fortnite-player",
+        exist_ok=True,
+        pretrained=True,
+        optimizer="AdamW",
+        lr0=0.002,
+        lrf=0.01,
+        cos_lr=True,
+        patience=20,
+        close_mosaic=10,
+        mosaic=0.7,
+        mixup=0.05,
+        copy_paste=0.10,
+        hsv_h=0.015,
+        hsv_s=0.55,
+        hsv_v=0.35,
+        degrees=2.0,
+        translate=0.10,
+        scale=0.45,
+        shear=1.0,
+        perspective=0.0,
+        fliplr=0.5,
+        flipud=0.0,
+        single_cls=False,
+        amp=False,
+        cache=False,
+        plots=True,
+        val=True,
+        seed=42,
+        deterministic=True,
+        verbose=True,
+    )
+
+    best = args.output / "runs" / "fortnite-player" / "weights" / "best.pt"
+    if not best.is_file():
+        raise FileNotFoundError(f"Training finished without best.pt: {best}")
+    shutil_target = args.output / "best.pt"
+    import shutil
+    shutil.copy2(best, shutil_target)
+    print(f"Best checkpoint: {shutil_target}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
