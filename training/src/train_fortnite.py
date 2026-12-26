@@ -44,6 +44,9 @@ def class_roles(names: list[str]) -> list[str]:
 def validate_dataset(data_yaml: Path) -> tuple[dict, list[str], list[str]]:
     config = yaml.safe_load(data_yaml.read_text(encoding="utf-8")) or {}
     names = class_names(config.get("names"))
+    declared_count = config.get("nc")
+    if declared_count is not None and int(declared_count) != len(names):
+        raise ValueError(f"data.yaml declares nc={declared_count}, but lists {len(names)} class names")
     roles = class_roles(names)
     base = Path(config.get("path", "."))
     if not base.is_absolute():
