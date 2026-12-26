@@ -65,7 +65,7 @@ The training script preserves all dataset classes and creates the role list in t
 
 Run **Actions → Train Fortnite LiteRT model → Run workflow**.
 
-1. Paste an HTTPS ZIP download URL for the YOLO dataset export.
+1. Paste an HTTPS ZIP download URL for the YOLO dataset export, or add a repository Actions secret named `FORTNITE_DATASET_URL` (recommended for private Roboflow URLs containing an API key).
 2. Confirm you reviewed the license and have rights to use the images and labels.
 3. Choose training epochs, training size and phone runtime size.
 4. The workflow safely extracts the archive (2 GiB download / 8 GiB expanded limits), validates all three splits and labels, and fine-tunes YOLO26n.
