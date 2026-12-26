@@ -26,7 +26,7 @@ class FortniteRoleTests(unittest.TestCase):
         self.assertEqual(class_roles(["objects"]), ["body"])
 
     def test_unknown_classes_are_ignored_but_a_body_class_is_required(self):
-        self.assertEqual(class_roles(["enemy", "mystery"]), ["body", "ignore"])
+        self.assertEqual(class_roles(["enemy", "mystery", "object"]), ["body", "ignore", "ignore"])
         with self.assertRaises(ValueError):
             class_roles(["loot", "teammate"])
 
