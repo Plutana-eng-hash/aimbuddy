@@ -62,8 +62,7 @@ jobs:
           run-id: ${{ steps.model-run.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify and bundle the trained Fortnite model
-        if: ${{ github.event_name == 'workflow_run' }}
+      - name: Verify and bundle the latest Fortnite TFLite model
         shell: bash
         run: |
           set -euo pipefail
