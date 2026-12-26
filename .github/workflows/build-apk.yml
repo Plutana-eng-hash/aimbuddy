@@ -3,7 +3,7 @@ name: Build Signed Release APK
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Train Fortnite LiteRT model"]
+    workflows: ["Train Fortnite TFLite model"]
     types: [completed]
     branches: [master]
   push:
@@ -62,7 +62,7 @@ jobs:
           model = source / "fortnite-player.tflite"
           assert manifest["bytes"] == model.stat().st_size
           assert manifest["inputSize"] in (320, 416, 512, 640)
-          assert manifest["endToEnd"] is False
+          assert manifest["endToEnd"] is True
           assert "body" in manifest["roles"]
           print("Trained model manifest validated.")
           PY
