@@ -37,9 +37,9 @@ A useful first target is 2,000–5,000 distinct, well-labelled frames. Cover dis
 
 | AimBuddy role | Example classes |
 |---|---|
-| body | enemy_player, player, players, enemy, opponent |
+| body | enemy_player, player, players, person, human, enemy, opponent, body, bot |
 | head | enemy_head, head, helmet |
-| ignore | teammate, team, friendly, own_character, self, loot, weapon, chest, vehicle |
+| ignore | teammate, team, friendly, friend, ally, own_character, self, loot, weapon, chest, vehicle |
 
 A generic one-class player detector finds visible players; it cannot infer enemy/team identity if the image provides no visual cue to distinguish them.
 
