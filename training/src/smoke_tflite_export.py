@@ -101,8 +101,7 @@ def main() -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     final_model = args.output / "fortnite-player.tflite"
     shutil.copy2(exported, final_model)
-    roles = ["body"] + ["ignore"] * 15
-    manifest = {
+    # YOLOv8n COCO has 80 classes. Keep a role entry for every output class so\n    # the Android decoder never indexes a truncated class-role table.\n    roles = ["body"] + ["ignore"] * (len(COCO_NAMES) - 1)\n    if len(roles) != len(COCO_NAMES) or len(roles) != 80:\n        raise ValueError(f"COCO class-role map mismatch: {len(roles)} roles for {len(COCO_NAMES)} names")\n    manifest = {
         "title": "Fortnite Player Baseline (COCO person)",
         "description": "YOLOv8n COCO pretrained person-class baseline. Detects people in Fortnite frames but is not fine-tuned on Fortnite screenshots. Run the Fortnite training workflow to replace it with a dataset-specific model.",
         "author": "AimBuddy model workflow; Ultralytics YOLOv8n COCO checkpoint",
@@ -111,7 +110,7 @@ def main() -> int:
         "endToEnd": False,
         "inputSize": args.size,
         "classNames": COCO_NAMES,
-        "classCount": 80,
+        "classCount": len(COCO_NAMES),
         "outputShape": output_shape,
         "selectedPrecision": "fp32",
         "bytes": final_model.stat().st_size,
