@@ -85,8 +85,10 @@ def validate_dataset(data_yaml: Path) -> tuple[dict, list[str], list[str]]:
                     continue
                 if class_id < 0 or class_id >= len(names):
                     errors.append(f"{split}/{label.name}:{line_no}: class id {class_id} outside 0..{len(names)-1}")
-                if not all(0.0 <= value <= 1.0 for value in values) or values[2] <= 0 or values[3] <= 0:
-                    errors.append(f"{split}/{label.name}:{line_no}: invalid normalized box")
+                if (not all(0.0 <= value <= 1.0 for value in values) or values[2] <= 0 or values[3] <= 0
+                        or values[0] - values[2] / 2 < 0 or values[0] + values[2] / 2 > 1
+                        or values[1] - values[3] / 2 < 0 or values[1] + values[3] / 2 > 1):
+                    errors.append(f"{split}/{label.name}:{line_no}: invalid normalized box or box outside image bounds")
     if counts.get("train", 0) < 30:
         errors.append("At least 30 training images are required for a meaningful fine-tuning run.")
     if counts.get("val", 0) < 10 or counts.get("test", 0) < 10:
