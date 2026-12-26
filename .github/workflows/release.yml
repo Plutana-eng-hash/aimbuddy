@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write   # required to create releases and upload assets
+  actions: read     # download the latest validated TFLite model artifact
 
 concurrency:
   group: release-${{ github.ref }}
@@ -135,6 +136,58 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Find the latest successful TFLite model build
+        id: model-run
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "train-fortnite-tflite.yml",
+              branch: "master",
+              status: "success",
+              per_page: 20
+            });
+            const runId = runs.data.workflow_runs[0]?.id;
+            if (!runId) {
+              core.setFailed("No successful TFLite model build exists. Run Train Fortnite TFLite model first.");
+              return;
+            }
+            core.setOutput("run_id", String(runId));
+
+      - name: Download and bundle the validated TFLite model
+        uses: actions/download-artifact@v4
+        with:
+          name: aimbuddy-fortnite-tflite
+          path: ${{ runner.temp }}/fortnite-model
+          run-id: ${{ steps.model-run.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify model and copy it into the APK assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL_SOURCE="$RUNNER_TEMP/fortnite-model"
+          test -s "$MODEL_SOURCE/fortnite-player.tflite"
+          test -s "$MODEL_SOURCE/fortnite-player.json"
+          test -s "$MODEL_SOURCE/fortnite-player.sha256"
+          (cd "$MODEL_SOURCE" && sha256sum --check fortnite-player.sha256)
+          MODEL_SOURCE="$MODEL_SOURCE" python - <<'PY'
+          import json, os
+          from pathlib import Path
+          source = Path(os.environ["MODEL_SOURCE"])
+          model = source / "fortnite-player.tflite"
+          manifest = json.loads((source / "fortnite-player.json").read_text())
+          assert manifest["bytes"] == model.stat().st_size
+          assert "body" in manifest["roles"]
+          assert manifest["inputSize"] in (320, 416, 512, 640)
+          print("Bundling:", manifest["title"])
+          PY
+          mkdir -p app/src/main/assets/models
+          cp "$MODEL_SOURCE/fortnite-player.tflite" app/src/main/assets/models/
+          cp "$MODEL_SOURCE/fortnite-player.json" app/src/main/assets/models/
 
       - name: Verify app version matches changelog
         shell: bash
