@@ -470,6 +470,9 @@ void drawGameOverlay(const Settings& settings, const ImVec2& origin, int* bodyCo
         ImGui::ColorConvertFloat4ToU32(ImVec4(settings.boxColor[0], settings.boxColor[1], settings.boxColor[2], 1.0f)), settings);
     style.thickness = static_cast<float>(settings.boxThickness);
     style.showScore = settings.showLabels;
+    style.showTrackIds = settings.showTrackIds;
+    style.showTrackState = settings.showTrackState;
+    style.showMotionVector = settings.showMotionVector;
     style.showAimPoint = settings.showAimPoint;
     style.aimZone = static_cast<aimbuddy::AimZone>(settings.aimZone);
     style.lockedTrackId = aimbuddy::aimLoop().stats().lockedTrack;
@@ -1066,6 +1069,11 @@ bool drawVisualsTab(Settings& s) {
         changed |= menu::Choice(T(Key::SnapLineFrom), &s.snapLineFrom, lineStarts, 3);
     }
     changed |= ImGui::Checkbox(T(Key::ShowAimPoint), &s.showAimPoint);
+    ImGui::SeparatorText("Live tracking memory");
+    changed |= ImGui::Checkbox("Persistent track IDs", &s.showTrackIds);
+    changed |= ImGui::Checkbox("Track state and hit count", &s.showTrackState);
+    changed |= ImGui::Checkbox("Movement direction", &s.showMotionVector);
+    menu::Footnote("IDs and motion are retained by the live tracker across frames. No replay is recorded.");
     changed |= ImGui::Checkbox(T(Key::ShowDetectionArea), &s.showDetectionArea);
     changed |= ImGui::Checkbox("Full-screen detection", &s.fullScreenDetection);
     if (s.fullScreenDetection) menu::Footnote("Scans the full captured screen instead of the centre region; this uses more processing power.");
