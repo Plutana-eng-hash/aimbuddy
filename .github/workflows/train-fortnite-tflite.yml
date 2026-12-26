@@ -1,0 +1,156 @@
+name: Train Fortnite TFLite model
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset_url:
+        description: Optional HTTPS ZIP URL; for private Roboflow links, prefer the FORTNITE_DATASET_URL repository secret
+        required: false
+        type: string
+      confirm_dataset_rights:
+        description: I have reviewed the dataset license and have rights to use its images and annotations for this training run
+        required: true
+        type: boolean
+        default: false
+      epochs:
+        description: Fine-tuning epochs (GitHub-hosted runner is CPU-only)
+        required: true
+        type: choice
+        options: ["30", "60", "100"]
+        default: "60"
+      training_size:
+        description: Training image size
+        required: true
+        type: choice
+        options: ["512", "640", "768"]
+        default: "640"
+      runtime_size:
+        description: On-phone TFLite input size (smaller is faster; larger can help distant players)
+        required: true
+        type: choice
+        options: ["320", "416", "512"]
+        default: "320"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fortnite-model-training
+  cancel-in-progress: false
+
+jobs:
+  train-export:
+    name: Fine-tune, export and validate legacy TFLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out AimBuddy
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install CPU training and legacy TFLite conversion dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.9.0 torchvision==0.24.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r training/requirements-tflite-legacy.txt
+
+      - name: Require dataset-rights confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm_dataset_rights }}
+          DATASET_URL_INPUT: ${{ inputs.dataset_url }}
+          DATASET_URL_SECRET: ${{ secrets.FORTNITE_DATASET_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRM" != "true" ]]; then
+            echo "::error::Review the dataset license and confirm rights before training."
+            exit 1
+          fi
+          DATASET_URL="${DATASET_URL_SECRET:-$DATASET_URL_INPUT}"
+          if [[ -z "$DATASET_URL" ]]; then
+            echo "::error::Provide dataset_url or set the FORTNITE_DATASET_URL repository secret."
+            exit 1
+          fi
+          echo "::add-mask::$DATASET_URL"
+          if [[ "$DATASET_URL" != https://* ]]; then
+            echo "::error::The dataset URL must use HTTPS."
+            exit 1
+          fi
+
+      - name: Download and safely prepare the dataset
+        env:
+          DATASET_URL_INPUT: ${{ inputs.dataset_url }}
+          DATASET_URL_SECRET: ${{ secrets.FORTNITE_DATASET_URL }}
+        run: |
+          DATASET_URL="${DATASET_URL_SECRET:-$DATASET_URL_INPUT}"
+          echo "::add-mask::$DATASET_URL"
+          python training/src/prepare_fortnite_dataset.py --url "$DATASET_URL" --destination training/dataset
+
+      - name: Fine-tune YOLO26n for Fortnite players
+        run: |
+          python training/src/train_fortnite.py \
+            --data training/dataset/data.yaml \
+            --model yolo26n.pt \
+            --epochs "${{ inputs.epochs }}" \
+            --imgsz "${{ inputs.training_size }}" \
+            --batch 4 --workers 2 --device cpu \
+            --output training/outputs/fortnite
+
+      - name: Export legacy-compatible TFLite, compare precision and validate on held-out test images
+        run: |
+          python training/src/export_to_tflite_legacy.py \
+            --weights training/outputs/fortnite/best.pt \
+            --data training/dataset/data.yaml \
+            --roles training/outputs/fortnite/class_roles.json \
+            --size "${{ inputs.runtime_size }}" \
+            --output training/outputs/fortnite-release
+
+      - name: Verify final model manifest and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd training/outputs/fortnite-release
+          test -s fortnite-player.tflite
+          test -s fortnite-player.json
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          model = Path("fortnite-player.tflite")
+          manifest = json.loads(Path("fortnite-player.json").read_text())
+          digest = hashlib.sha256(model.read_bytes()).hexdigest()
+          assert manifest["bytes"] == model.stat().st_size
+          assert manifest["sha256"] == digest
+          assert manifest["endToEnd"] is True
+          assert "body" in manifest["roles"]
+          print(f"Verified {model.stat().st_size:,} bytes; SHA-256 {digest}")
+          print("Selected precision:", manifest["selectedPrecision"])
+          print("Held-out test metrics:", manifest["testMetrics"])
+          PY
+          sha256sum fortnite-player.tflite > fortnite-player.sha256
+          {
+            echo "## Fortnite TFLite model"
+            echo "- Input: ${{ inputs.runtime_size }} × ${{ inputs.runtime_size }} RGB"
+            echo "- Training epochs: ${{ inputs.epochs }}"
+            echo "- Training size: ${{ inputs.training_size }}"
+            echo "- Selected precision: $(python -c 'import json; print(json.load(open("fortnite-player.json"))["selectedPrecision"])')"
+            echo "- Model bytes: $(stat -c%s fortnite-player.tflite)"
+            echo "- SHA-256: $(sha256sum fortnite-player.tflite | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload validated model for the APK workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: aimbuddy-fortnite-tflite
+          path: |
+            training/outputs/fortnite-release/fortnite-player.tflite
+            training/outputs/fortnite-release/fortnite-player.json
+            training/outputs/fortnite-release/fortnite-player.sha256
+            training/outputs/fortnite-release/variant-comparison.json
+            training/outputs/fortnite-release/best.pt
+          if-no-files-found: error
+          retention-days: 30
