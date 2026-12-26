@@ -41,6 +41,15 @@ jobs:
           echo "2a2106a011f194a1cba133cba7dbdba68cd48201c7b9aab6dd289e8034906e7b  $MODEL" | sha256sum --check
           test "$(stat -c%s "$MODEL")" -eq 13384304
           echo "Pinned Qualcomm YOLOv8 TFLite model verified ($(du -h "$MODEL" | cut -f1))."
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          profile = json.loads(Path("app/src/main/assets/models/qualcomm-yolov8-fortnite.json").read_text())
+          assert profile["roles"] == ["body"], "The baseline must target only COCO person class 0"
+          assert profile["inputSize"] == 640, "The Qualcomm model expects a 640 px input"
+          assert profile["endToEnd"] is False, "The raw YOLOv8 output must use the anchor decoder"
+          print("Fortnite baseline profile validated.")
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
