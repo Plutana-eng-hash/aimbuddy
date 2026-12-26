@@ -83,14 +83,14 @@ Run **Actions → Train Fortnite TFLite model → Run workflow**.
 
 1. Provide an HTTPS ZIP URL for a YOLO export, or store a private URL as the repository Actions secret `FORTNITE_DATASET_URL` (recommended if the URL contains a Roboflow API key).
 2. Confirm you reviewed the dataset license and have rights to use the images and labels.
-3. Choose 30, 60 or 100 epochs; training size 512, 640 or 768; and phone runtime size 320, 416 or 512.
+3. Choose 30, 60 or 100 epochs; a 10%, 25%, 50% or 100% training fraction; training size 512, 640 or 768; and phone runtime size 320, 416 or 512. The default is 30 epochs at 25% of the training split to keep large 10k–66k image sets practical on CPU.
 4. The workflow safely extracts the ZIP (2 GiB download and 8 GiB expanded limits), checks the splits and YOLO labels, and fine-tunes YOLO26n.
 5. It exports FP32 and INT8-weight / FP32-activation TFLite files using Ultralytics 8.4.82's legacy converter.
 6. TensorFlow Lite checks the exact NHWC input and end-to-end output shapes, runs a real test image, and evaluates each candidate on the held-out test split.
 7. The smallest candidate within 0.015 mAP50–95 of FP32 is uploaded as `fortnite-player.tflite` with a SHA-256 manifest.
 8. A successful training run automatically triggers the signed APK workflow. The APK bundles the model; first launch verifies its size/hash and invokes the app's native LiteRT 1.4.2 checker before installation.
 
-The GitHub-hosted runner is CPU-only. Training can take substantial time; the 60-epoch default is a starting point. A larger dataset and 100 epochs may improve accuracy but do not guarantee it.
+The GitHub-hosted runner is CPU-only. Training can take substantial time; the 30-epoch / 25% default is a practical starting point. For a large 66k-image dataset, start with 10–25% and 30 epochs; for a smaller, clean 3k–10k set, try 50–100% and 60–100 epochs if the runner time permits. More data and epochs do not guarantee better accuracy if labels are noisy.
 
 ## TFLite compatibility with the current app
 
