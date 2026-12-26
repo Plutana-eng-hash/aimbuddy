@@ -51,7 +51,7 @@ A generic one-class player detector finds visible players; it cannot infer enemy
 | 416 px | Middle ground |
 | 512 px | More detail for small targets, with more compute and memory |
 
-These are candidates, not measured S23 performance claims. Test the APK on the actual phone and measure sustained latency, FPS, heat and battery.
+Start at 416 as a balance between distant-player detail and mobile compute. Drop to 320 if sustained latency is too high; try 512 only if the S23 maintains acceptable FPS. These are recommendations, not measured S23 performance claims. Test the APK on the actual phone and measure sustained latency, FPS, heat and battery.
 
 ## Important limitations
 
