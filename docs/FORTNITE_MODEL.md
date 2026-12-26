@@ -37,7 +37,7 @@ A useful first target is 2,000–5,000 distinct, well-labelled frames. Cover dis
 
 | AimBuddy role | Example classes |
 |---|---|
-| body | enemy_player, player, players, person, human, enemy, opponent, body, bot |
+| body | enemy_player, player, players, person, human, enemy, opponent, body, bot, skin |
 | head | enemy_head, head, helmet |
 | ignore | teammate, team, friendly, friend, ally, own_character, self, loot, weapon, chest, vehicle |
 
