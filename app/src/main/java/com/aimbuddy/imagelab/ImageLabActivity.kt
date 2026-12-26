@@ -69,8 +69,18 @@ class ImageLabActivity : AppCompatActivity() {
     private val picker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             try {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                var sampleSize = 1
+                while (bounds.outWidth / sampleSize > 1280 || bounds.outHeight / sampleSize > 1280) {
+                    sampleSize *= 2
+                }
+                val decodeOptions = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
                 contentResolver.openInputStream(uri)?.use { stream ->
-                    source = BitmapFactory.decodeStream(stream)
+                    source = BitmapFactory.decodeStream(stream, null, decodeOptions)
                     mask = null
                     status = "Photo loaded. Tap an object to segment it."
                     source?.let { engine?.bind(it) }
@@ -158,12 +168,14 @@ private fun ImageLabScreen(
     val pixelMask = remember(mask) { mask?.render(ImageSegmenterEngine.Kind.PIXELS, 1f) }
     val fillMask = remember(mask, opacity) { mask?.render(ImageSegmenterEngine.Kind.FILL, opacity) }
     val outlineMask = remember(mask) { mask?.render(ImageSegmenterEngine.Kind.OUTLINE, 1f) }
-    DisposableEffect(pixelMask, fillMask, outlineMask) {
-        onDispose {
-            pixelMask?.recycle()
-            fillMask?.recycle()
-            outlineMask?.recycle()
-        }
+    DisposableEffect(pixelMask) {
+        onDispose { pixelMask?.recycle() }
+    }
+    DisposableEffect(fillMask) {
+        onDispose { fillMask?.recycle() }
+    }
+    DisposableEffect(outlineMask) {
+        onDispose { outlineMask?.recycle() }
     }
 
     Column(
