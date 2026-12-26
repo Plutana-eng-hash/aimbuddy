@@ -35,7 +35,7 @@ on:
         required: true
         type: choice
         options: ["320", "416", "512"]
-        default: "320"
+        default: "416"
 
 permissions:
   contents: read
