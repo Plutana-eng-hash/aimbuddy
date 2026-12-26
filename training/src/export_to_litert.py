@@ -83,10 +83,13 @@ def validate_interpreter(path: Path, size: int, class_count: int, sample_image: 
             "output_dtype": str(output_info["dtype"]), "file_bytes": path.stat().st_size}
 
 
-def metric_value(metrics, key: str) -> float:
+def metric_value(metrics, key: str) -> float | None:
     box = getattr(metrics, "box", None)
     value = getattr(box, key, None)
-    return float(value) if value is not None else float("nan")
+    if value is None:
+        return None
+    number = float(value)
+    return number if np.isfinite(number) else None
 
 
 def main() -> int:
@@ -162,7 +165,7 @@ def main() -> int:
     viable = []
     for name, path in exported_files.items():
         score = reports[name]["metrics"]["map50_95"]
-        if name == "fp32" or (np.isfinite(score) and np.isfinite(baseline) and score >= baseline - 0.015):
+        if name == "fp32" or (score is not None and baseline is not None and score >= baseline - 0.015):
             viable.append((path.stat().st_size, name, path))
     if not viable:
         raise RuntimeError("No LiteRT variant passed validation")
