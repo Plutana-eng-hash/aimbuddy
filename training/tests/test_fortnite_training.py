@@ -22,8 +22,10 @@ class FortniteRoleTests(unittest.TestCase):
             ["body", "head", "body", "ignore", "ignore", "ignore", "ignore"],
         )
 
-    def test_single_generic_player_class_defaults_to_body(self):
-        self.assertEqual(class_roles(["objects"]), ["body"])
+    def test_single_fortnite_skin_class_maps_to_body_but_generic_object_does_not(self):
+        self.assertEqual(class_roles(["fortnite_skin_detector"]), ["body"])
+        with self.assertRaises(ValueError):
+            class_roles(["objects"])
 
     def test_unknown_classes_are_ignored_but_a_body_class_is_required(self):
         self.assertEqual(class_roles(["enemy", "mystery", "object"]), ["body", "ignore", "ignore"])
