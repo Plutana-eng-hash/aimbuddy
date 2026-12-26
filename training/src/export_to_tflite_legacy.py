@@ -43,10 +43,11 @@ def locate_export(checkpoint: Path, kind: str, returned) -> Path:
 
 
 def validate_interpreter(path: Path, size: int, sample_image: Path) -> dict:
-    import tensorflow as tf
+    from ai_edge_litert.interpreter import Interpreter
     import cv2
 
-    interpreter = tf.lite.Interpreter(model_path=str(path), num_threads=4)
+    # Pin this Python runtime to 1.4.0, close to the app's Android LiteRT 1.4.2.
+    interpreter = Interpreter(model_path=str(path), num_threads=4)
     interpreter.allocate_tensors()
     inputs = interpreter.get_input_details()
     outputs = interpreter.get_output_details()
