@@ -316,6 +316,7 @@ class MainActivity : AppCompatActivity() {
                                 touchReturn = Screen.SETTINGS
                                 screen = Screen.TOUCH
                             },
+                            openImageLab = { startActivity(Intent(this@MainActivity, com.aimbuddy.imagelab.ImageLabActivity::class.java)) },
                             shareLog = { SessionLogShare.share(this@MainActivity) },
                         ),
                         listState = settingsListState,
