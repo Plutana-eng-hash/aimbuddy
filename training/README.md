@@ -169,3 +169,33 @@ python src\check_model_contract.py --weights outputs\runs\detect\train\weights\b
 - Export completes but the app says the detection model could not be loaded: check that `model.param` and `model.bin` come from the same export.
 
 For end-to-end training context, see [docs/Training.md](../docs/Training.md).
+
+
+## Fortnite-specific LiteRT training
+
+The repository now has a separate, repeatable Fortnite player fine-tuning pipeline. It does not replace the existing NCNN workflow.
+
+Read [FORTNITE_DATASETS.md](FORTNITE_DATASETS.md) before sourcing images. It lists public dataset leads, their displayed licenses, Epic policy notes, annotation guidance, class-to-AimBuddy-role mapping and evaluation requirements.
+
+Run it from GitHub Actions:
+
+1. Open **Actions → Train Fortnite LiteRT model → Run workflow**.
+2. Supply an HTTPS ZIP URL for a YOLO dataset containing `data.yaml` and separate `train`, `valid/val`, and `test` image/label splits.
+3. Confirm that you reviewed the dataset license and have rights to use the images and labels.
+4. Select training epochs, training resolution and phone runtime resolution.
+
+The workflow uses the CPU-only GitHub-hosted runner, fine-tunes `yolo26n.pt`, and compares FP32, W8A32 and calibrated INT8 LiteRT exports. It validates the tensor layout with Google's `ai-edge-litert` interpreter, runs a real validation image, evaluates the exported models on the held-out test split, and selects the smallest variant within 0.015 mAP50–95 of FP32.
+
+The selected `fortnite-player.tflite` and `fortnite-player.json` are uploaded as an artifact. A successful training run automatically triggers **Build Signed Release APK**, which downloads that artifact and packages it into the APK. On first launch, AimBuddy checks the model's SHA-256 and byte count and runs the isolated native LiteRT load/inference check before installing it. Existing active model selection is preserved.
+
+Local entrypoints:
+
+```bash
+python training/src/prepare_fortnite_dataset.py --url "https://..." --destination training/dataset
+python training/src/train_fortnite.py --data training/dataset/data.yaml --epochs 60 --imgsz 640 --batch 4 --device cpu
+python training/src/export_to_litert.py --weights training/outputs/fortnite/best.pt --data training/dataset/data.yaml --roles training/outputs/fortnite/class_roles.json --size 320
+```
+
+The current LiteRT exporter uses `format="litert"`, not the deprecated legacy `format="tflite"`. It exports raw channels-first YOLO output so AimBuddy's existing decoder can apply its own class-role filtering and NMS. The app accepts NCHW `[1, 3, S, S]` input and raw `[1, 4 + classes, anchors]` output.
+
+GitHub-hosted runners in this workflow are CPU-only; large datasets and long training runs can take substantial time. The default 60 epochs is a starting point. Always test the resulting APK on the target phone and measure sustained latency and accuracy on unseen matches.
